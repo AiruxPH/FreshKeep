@@ -1,5 +1,13 @@
 # Offline change log
 
+## 2026-11-29 (19:01 +08:00)
+
+- **Reason for change:** User asked to include true Saturation reflection and switch the custom color picker to a dedicated 2D visual third-party color picker.
+- **Dependencies (`pubspec.yaml`):** Added `flutter_colorpicker: ^1.1.0` for an offline 2D Saturation × Brightness + Hue picker with `#RRGGBB` hex input.
+- **Theme fidelity (`lib/theme/build_freshkeep_theme.dart`):** Configured `ColorScheme.fromSeed` with `dynamicSchemeVariant: DynamicSchemeVariant.fidelity` so user-picked Saturation & Brightness directly influence banner/button vibrancy while keeping readable Material 3 text contrast in Light and Dark modes.
+- **2D popup picker (`lib/widgets/theme/custom_color_picker_dialog.dart`, `lib/widgets/theme/custom_color_picker_card.dart`):** Replaced the basic sliders with a `Customize color` card (showing active Hex, Saturation %, and Brightness %) opening `showCustomColorPickerDialog()` using `ColorPicker(paletteType: PaletteType.hsvWithHue, hexInputBar: true, enableAlpha: false)`.
+- **Tests (`test/theme_customization_test.dart`):** Added saturation fidelity assertion and verified 2D dialog hex entry, `Apply`, persistence, and reset flows.
+
 ## 2026-11-29 (18:49 +08:00)
 
 - **Reason for change:** User published the updated `34.3 MB` `arm64-v8a` APK and `36.2 MB` `x86_64` tablet APK to GitHub Releases (`v1.0.0`).

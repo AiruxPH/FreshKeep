@@ -11,6 +11,7 @@ ThemeData buildFreshKeepTheme({
   final scheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: brightness,
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
   final scaffoldBackground = isDark
       ? scheme.surface

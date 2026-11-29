@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freshkeep/appearance_screen.dart';
 import 'package:freshkeep/data/inventory_database.dart';
@@ -13,6 +14,7 @@ import 'package:freshkeep/domain/reminder.dart';
 import 'package:freshkeep/main.dart';
 import 'package:freshkeep/reminders/notification_service.dart';
 import 'package:freshkeep/reminders/reminder_controller.dart';
+import 'package:freshkeep/theme/build_freshkeep_theme.dart';
 import 'package:freshkeep/theme/theme_controller.dart';
 
 class _ThemeTestNotifications implements NotificationService {
@@ -70,6 +72,22 @@ void main() {
 
       expect(findThemePreset('ocean_blue')?.label, 'Ocean Blue');
       expect(findThemePreset('missing'), isNull);
+    });
+
+    test('buildFreshKeepTheme preserves saturation differences via fidelity scheme', () {
+      const mutedSeed = Color(0xFF5A6D75);
+      const vividSeed = Color(0xFF00A8E8);
+      final mutedTheme = buildFreshKeepTheme(
+        seedColor: mutedSeed,
+        brightness: Brightness.light,
+      );
+      final vividTheme = buildFreshKeepTheme(
+        seedColor: vividSeed,
+        brightness: Brightness.light,
+      );
+      final mutedSat = HSVColor.fromColor(mutedTheme.colorScheme.primary).saturation;
+      final vividSat = HSVColor.fromColor(vividTheme.colorScheme.primary).saturation;
+      expect(vividSat, greaterThan(mutedSat));
     });
   });
 
@@ -193,14 +211,27 @@ void main() {
       expect(persistedAfterPreset.colorValue, 'ocean_blue');
       expect(persistedAfterPreset.themeMode, ThemeMode.dark);
 
-      // Drag custom color slider to switch to a custom #RRGGBB color.
-      final hueSlider = find.byKey(const Key('custom-color-hue-slider'));
-      await tester.ensureVisible(hueSlider);
-      await tester.drag(hueSlider, const Offset(80, 0));
+      // Open 2D visual color picker dialog, apply a custom #RRGGBB color, and verify persistence.
+      final customizeButton = find.byKey(const Key('open-custom-color-picker'));
+      await tester.ensureVisible(customizeButton);
+      await tester.tap(customizeButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ColorPicker), findsOneWidget);
+      final hexField = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(hexField, 'FF5722');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Apply'));
       await tester.pumpAndSettle();
 
       final persistedCustom = await db.loadThemeSettings();
       expect(persistedCustom.isCustomColor, isTrue);
+      expect(persistedCustom.colorValue, '#FF5722');
 
       // Reset to FreshKeep Green.
       final resetButton = find.text('Reset to FreshKeep Green');

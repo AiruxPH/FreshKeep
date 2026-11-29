@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/parse_theme_seed_color.dart';
+import 'custom_color_picker_dialog.dart';
 
-/// Interactive Hue & Saturation sliders allowing users to pick any custom color
-/// while keeping lightness balanced for WCAG-readable Material 3 palettes.
+/// Displays the active custom color details (Hex, Saturation, Brightness) and
+/// opens the interactive 2D color picker dialog on tap.
 class CustomColorPickerCard extends StatelessWidget {
   const CustomColorPickerCard({
     super.key,
@@ -16,32 +17,34 @@ class CustomColorPickerCard extends StatelessWidget {
   final bool isCustomActive;
   final ValueChanged<String> onColorSelected;
 
+  Future<void> _openPicker(BuildContext context) async {
+    final picked = await showCustomColorPickerDialog(
+      context,
+      initialColor: seedColor,
+    );
+    if (picked != null) {
+      onColorSelected(formatSeedColorHex(picked));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hsl = HSLColor.fromColor(seedColor);
-    final hue = hsl.hue.clamp(0.0, 359.0);
-    final saturation = hsl.saturation.clamp(0.20, 0.90);
+    final hsv = HSVColor.fromColor(seedColor);
+    final saturationPct = (hsv.saturation * 100).round();
+    final brightnessPct = (hsv.value * 100).round();
     final activeHex = formatSeedColorHex(seedColor);
-
-    void update(double nextHue, double nextSaturation) {
-      final derived = customSeedFromHsl(
-        hue: nextHue,
-        saturation: nextSaturation,
-      );
-      onColorSelected(formatSeedColorHex(derived));
-    }
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: seedColor,
                     shape: BoxShape.circle,
@@ -61,8 +64,8 @@ class CustomColorPickerCard extends StatelessWidget {
                       ),
                       Text(
                         isCustomActive
-                            ? 'Using custom tint ($activeHex)'
-                            : 'Slide hue & saturation to create your own palette',
+                            ? '$activeHex · Saturation $saturationPct% · Brightness $brightnessPct%'
+                            : 'Pick any hue, saturation, and brightness ($activeHex)',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -71,42 +74,11 @@ class CustomColorPickerCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              'Hue · ${hue.round()}°',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            Container(
-              height: 8,
-              margin: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                gradient: LinearGradient(
-                  colors: [
-                    for (var h = 0.0; h <= 360.0; h += 60.0)
-                      customSeedFromHsl(hue: h % 360, saturation: saturation),
-                  ],
-                ),
-              ),
-            ),
-            Slider(
-              key: const Key('custom-color-hue-slider'),
-              min: 0,
-              max: 359,
-              value: hue,
-              label: '${hue.round()}°',
-              onChanged: (value) => update(value, saturation),
-            ),
-            Text(
-              'Vibrancy · ${(saturation * 100).round()}%',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            Slider(
-              key: const Key('custom-color-saturation-slider'),
-              min: 0.20,
-              max: 0.90,
-              value: saturation,
-              label: '${(saturation * 100).round()}%',
-              onChanged: (value) => update(hue, value),
+            FilledButton.tonalIcon(
+              key: const Key('open-custom-color-picker'),
+              onPressed: () => _openPicker(context),
+              icon: const Icon(Icons.colorize_outlined),
+              label: const Text('Customize color'),
             ),
           ],
         ),
