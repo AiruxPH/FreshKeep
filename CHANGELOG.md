@@ -1,5 +1,19 @@
 # Offline change log
 
+## 2026-11-29 (18:49 +08:00)
+
+- **Reason for change:** User published the updated `34.3 MB` `arm64-v8a` APK and `36.2 MB` `x86_64` tablet APK to GitHub Releases (`v1.0.0`).
+- **Landing page (`docs/index.html`):** Updated Android APK size labels to `34.3 MB` and added the `Tablet / x86_64 APK (36.2 MB)` direct GitHub Release download button.
+
+## 2026-11-29 (18:43 +08:00)
+
+- **Reason for change:** User requested redeploying the Firebase Web App and rebuilding the split-ABI Android release APKs with the new customizable theme colors and Light / Dark / System mode feature.
+- **Web deployment (`build/web`, Firebase Hosting `freshkeep-app-94c9e`):**
+  - Rebuilt release web bundle (`flutter build web --release --no-pub`, `148.6s`, Wasm dry run succeeded) and deployed 42 files to `https://freshkeep-app-94c9e.web.app`.
+  - Verified live HTTP `200 OK` on `/` (`text/html; charset=utf-8`) and `/sqlite3.wasm` (`application/wasm`).
+- **Android release APKs (`build/app/outputs/flutter-apk/`):**
+  - Built split-ABI release APKs (`flutter build apk --release --split-per-abi`, `371.0s`): `app-armeabi-v7a-release.apk` (`27.8 MB`), `app-arm64-v8a-release.apk` (`34.3 MB`), and `app-x86_64-release.apk` (`36.2 MB`).
+
 ## 2026-11-29 (18:15 +08:00)
 
 - **Reason for change:** User requested customizable app theme colors (with both curated color presets and custom color sliders) plus Light / Dark / System mode based on participant feedback.
