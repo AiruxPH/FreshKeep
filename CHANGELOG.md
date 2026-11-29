@@ -1,5 +1,12 @@
 # Offline change log
 
+## 2026-11-29 (15:35 +08:00)
+
+- **Reason for change:** User requested setting up Firebase Hosting for browser/iPhone Safari testing without building a native iOS release.
+- **Firebase Hosting & iOS Safari PWA config (`firebase.json`, `web/index.html`):**
+  - Added `firebase.json` serving `build/web` with SPA rewrites, `no-cache` headers for `index.html`/`flutter_bootstrap.js`, and explicit `application/wasm` headers for `sqlite3.wasm`.
+  - Updated `web/index.html` with `viewport-fit=cover`, `theme-color` (`#226345`), and `apple-mobile-web-app-capable` tags for clean iOS Safari Add-to-Home-Screen presentation.
+
 ## 2026-11-26 (10:30 +08:00)
 
 - **Reason for change:** User provided the Google Forms evaluation link and noted optional consented documentation photos for participant testing.
