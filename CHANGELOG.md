@@ -1,5 +1,14 @@
 # Offline change log
 
+## 2026-11-29 (19:16 +08:00)
+
+- **Reason for change:** User requested rebuilding the Web App and Android release APKs after adding `flutter_colorpicker` 2D Saturation × Brightness picker and `DynamicSchemeVariant.fidelity`.
+- **Web deployment (`build/web`, Firebase Hosting `freshkeep-app-94c9e`):**
+  - Rebuilt release web bundle (`flutter build web --release --no-pub`, `151.0s`, Wasm dry run succeeded) and deployed 42 files to `https://freshkeep-app-94c9e.web.app`.
+  - Verified live HTTP `200 OK` on `/` (`text/html; charset=utf-8`) and `/sqlite3.wasm` (`application/wasm`).
+- **Android release APKs (`build/app/outputs/flutter-apk/`):**
+  - Rebuilt split-ABI release APKs (`flutter build apk --release --split-per-abi`, `297.3s`): `app-armeabi-v7a-release.apk` (`27.8 MB`), `app-arm64-v8a-release.apk` (`34.3 MB`), and `app-x86_64-release.apk` (`36.2 MB`).
+
 ## 2026-11-29 (19:01 +08:00)
 
 - **Reason for change:** User asked to include true Saturation reflection and switch the custom color picker to a dedicated 2D visual third-party color picker.
