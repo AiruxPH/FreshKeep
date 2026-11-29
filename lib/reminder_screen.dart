@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data/inventory_database.dart';
+import 'domain/format_reminder_notification.dart';
 import 'domain/reminder.dart';
 import 'reminders/notification_service.dart';
 import 'reminders/reminder_controller.dart';
@@ -22,6 +23,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
   bool _dirty = false;
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
   int _leadDays = 3;
+  ReminderFrequency _frequency = ReminderFrequency.daily;
   String? _error;
 
   @override
@@ -46,6 +48,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       _enabled = settings.enabled;
       _time = TimeOfDay(hour: settings.hour, minute: settings.minute);
       _leadDays = settings.leadDays;
+      _frequency = settings.frequency;
       _loading = false;
     });
   }
@@ -70,6 +73,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
           hour: _time.hour,
           minute: _time.minute,
           leadDays: _leadDays,
+          frequency: _frequency,
         ),
       );
       if (mounted) setState(() => _dirty = false);
@@ -125,7 +129,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'One reminder per batch each day in the lead window, through its printed or suggested guidance date. Unknown dates, past dates and depleted batches are excluded.',
+                    'Choose how early and how often to be alerted before each active food’s expiry or suggested guidance date. Unknown dates, past dates and depleted batches are excluded.',
                   ),
                   const SizedBox(height: 16),
                   if (!_controller.service.supported)
@@ -172,16 +176,49 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
+                    key: ValueKey('lead-$_leadDays'),
                     initialValue: _leadDays,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Lead window'),
                     items: const [
-                      DropdownMenuItem(value: 1, child: Text('1 day ahead')),
-                      DropdownMenuItem(value: 3, child: Text('3 days ahead')),
+                      DropdownMenuItem(value: 1, child: Text('1 day before')),
+                      DropdownMenuItem(value: 3, child: Text('3 days before')),
+                      DropdownMenuItem(
+                        value: 7,
+                        child: Text('1 week before (7 days)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 14,
+                        child: Text('2 weeks before (14 days)'),
+                      ),
                     ],
                     onChanged: _saving
                         ? null
                         : (value) => setState(() {
                             _leadDays = value!;
+                            _dirty = true;
+                          }),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<ReminderFrequency>(
+                    key: ValueKey('freq-${_frequency.name}'),
+                    initialValue: _frequency,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Alert frequency',
+                    ),
+                    items: ReminderFrequency.values
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() {
+                            _frequency = value!;
                             _dirty = true;
                           }),
                   ),
@@ -258,16 +295,16 @@ class _ReminderScreenState extends State<ReminderScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        'No future alerts qualify. Add an active batch with a printed date. Times already passed today are skipped.',
+                        'No future alerts qualify. Add an active batch with an expiry date. Times already passed today are skipped.',
                       ),
                     ),
                   for (final reminder in _controller.plan.take(12))
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.notifications_none),
-                        title: Text(reminder.food),
+                        title: Text(formatReminderTitle(reminder)),
                         subtitle: Text(
-                          '${MaterialLocalizations.of(context).formatMediumDate(reminder.at)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reminder.at))}\n${reminder.dateSource == 'suggested' ? 'Suggested date (guidance)' : 'Printed date'}: ${reminder.printedDate} · Batch #${reminder.batchId}',
+                          '${MaterialLocalizations.of(context).formatMediumDate(reminder.at)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reminder.at))}\n${formatReminderBody(reminder)}',
                         ),
                         isThreeLine: true,
                       ),
@@ -280,7 +317,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                     title: Text('How reminders work'),
                     children: [
                       Text(
-                        'Includes the printed-date day. Alerts review recorded dates, not freshness. Passing a date never changes stock or records waste. Android timing may be delayed by battery settings. Timezone changes are picked up on reopen, resume, or resync.',
+                        'Alerts review recorded expiry or suggested guidance dates, not freshness. Passing a date never changes stock or records waste. Android schedules up to 64 soonest alerts and timing may be delayed by battery settings. Timezone changes are picked up on reopen, resume, or resync.',
                       ),
                     ],
                   ),

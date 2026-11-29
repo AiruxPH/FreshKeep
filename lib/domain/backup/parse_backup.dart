@@ -159,6 +159,7 @@ ReminderSettings _parseReminderSettings(Map<String, dynamic> map) {
       hour: _requireInt(map, 'hour'),
       minute: _requireInt(map, 'minute'),
       leadDays: _requireInt(map, 'leadDays'),
+      frequency: ReminderFrequency.fromName(_optionalString(map, 'frequency')),
     );
   } on ArgumentError catch (error) {
     throw BackupValidationException(

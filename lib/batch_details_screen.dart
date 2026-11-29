@@ -242,7 +242,7 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
                   ),
                 if (edit.before.printedDate != edit.after.printedDate)
                   Text(
-                    'Printed date: ${edit.before.printedDate ?? 'Unknown'} → ${edit.after.printedDate ?? 'Unknown'}',
+                    'Expiry date: ${edit.before.printedDate ?? 'Unknown'} → ${edit.after.printedDate ?? 'Unknown'}',
                   ),
                 Text(
                   '${MaterialLocalizations.of(context).formatMediumDate(edit.createdAt.toLocal())} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(edit.createdAt.toLocal()))}',

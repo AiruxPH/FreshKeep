@@ -70,6 +70,7 @@ String serializeBackup(FreshKeepBackup backup, {bool pretty = true}) {
       'hour': backup.reminderSettings.hour,
       'minute': backup.reminderSettings.minute,
       'leadDays': backup.reminderSettings.leadDays,
+      'frequency': backup.reminderSettings.frequency.name,
     },
     'appPreferences': backup.appPreferences,
   };

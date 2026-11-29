@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freshkeep/data/inventory_database.dart';
+import 'package:freshkeep/domain/backup/parse_backup.dart';
+import 'package:freshkeep/domain/backup/serialize_backup.dart';
 import 'package:freshkeep/domain/batch.dart';
+import 'package:freshkeep/domain/format_reminder_notification.dart';
 import 'package:freshkeep/domain/reminder.dart';
 import 'package:freshkeep/domain/stock_event.dart';
 import 'package:freshkeep/reminder_screen.dart';
@@ -384,5 +388,260 @@ void main() {
       resolveLocalTimezone('Invalid/Zone', fallbackOffsetMs: 123456789).name,
       tz.UTC.name,
     );
+  });
+
+  test('formatReminderTitle and formatReminderBody show urgency, quantity, and storage', () {
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 1,
+          batchId: 1,
+          food: 'Eggs',
+          printedDate: '2026-11-28',
+          at: DateTime(2026, 11, 28, 9),
+          leadDaysBefore: 0,
+          remaining: 6,
+          unit: 'pieces',
+          storage: 'Fridge',
+        ),
+      ),
+      'Eggs expires today',
+    );
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 2,
+          batchId: 1,
+          food: 'Sushi',
+          printedDate: '2026-11-28',
+          at: DateTime(2026, 11, 28, 14, 30),
+          leadDaysBefore: 0,
+          printedTime: '14:30',
+        ),
+      ),
+      'Sushi expires today at 14:30',
+    );
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 3,
+          batchId: 1,
+          food: 'Milk',
+          printedDate: '2026-11-29',
+          at: DateTime(2026, 11, 28, 9),
+          leadDaysBefore: 1,
+        ),
+      ),
+      'Milk expires tomorrow',
+    );
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 4,
+          batchId: 1,
+          food: 'Yogurt',
+          printedDate: '2026-12-05',
+          at: DateTime(2026, 11, 28, 9),
+          leadDaysBefore: 7,
+        ),
+      ),
+      'Yogurt expires in 1 week',
+    );
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 5,
+          batchId: 1,
+          food: 'Oats',
+          printedDate: '2026-12-12',
+          at: DateTime(2026, 11, 28, 9),
+          leadDaysBefore: 14,
+        ),
+      ),
+      'Oats expires in 2 weeks',
+    );
+    expect(
+      formatReminderTitle(
+        PlannedReminder(
+          id: 6,
+          batchId: 1,
+          food: 'Mango',
+          printedDate: '2026-12-01',
+          at: DateTime(2026, 11, 28, 9),
+          dateSource: 'suggested',
+          leadDaysBefore: 3,
+        ),
+      ),
+      'Mango — suggested review in 3 days',
+    );
+    expect(
+      formatReminderBody(
+        PlannedReminder(
+          id: 7,
+          batchId: 2,
+          food: 'Flour',
+          printedDate: '2026-12-01',
+          at: DateTime(2026, 11, 28, 9),
+          remaining: 1.5,
+          unit: 'g',
+          storage: 'Pantry',
+        ),
+      ),
+      '1.5 g left · Pantry · Expiry date: 2026-12-01',
+    );
+  });
+
+  test('supports 1-week/2-week lead windows and frequency modes with unique IDs', () {
+    final batches = [batch(1, date: '2026-11-20'), batch(2, date: '2026-11-20')];
+    final now = DateTime(2026, 11, 1, 8);
+
+    final dailyTwoWeeks = planReminders(
+      [batches.first],
+      ReminderSettings(leadDays: 14, frequency: ReminderFrequency.daily),
+      now,
+    );
+    expect(dailyTwoWeeks, hasLength(15));
+
+    final startAndExpiry = planReminders(
+      [batches.first],
+      ReminderSettings(leadDays: 7, frequency: ReminderFrequency.startAndExpiry),
+      now,
+    );
+    expect(
+      startAndExpiry.map((r) => r.at),
+      [DateTime(2026, 11, 13, 9), DateTime(2026, 11, 20, 9)],
+    );
+
+    final leadOnly = planReminders(
+      [batches.first],
+      ReminderSettings(leadDays: 14, frequency: ReminderFrequency.leadOnly),
+      now,
+    );
+    expect(leadOnly.single.at, DateTime(2026, 11, 6, 9));
+    expect(leadOnly.single.leadDaysBefore, 14);
+
+    final twoBatchesDaily = planReminders(
+      batches,
+      ReminderSettings(leadDays: 14, frequency: ReminderFrequency.daily),
+      now,
+    );
+    expect(twoBatchesDaily.map((r) => r.id).toSet(), hasLength(30));
+  });
+
+  test('v9 upgrade to v10 preserves settings, supports 14d + frequency, and round-trips backup', () async {
+    final dir = await Directory.systemTemp.createTemp('freshkeep_v10_');
+    final file = File('${dir.path}/v9.sqlite');
+    var db = InventoryDatabase(NativeDatabase(file));
+    try {
+      await db.saveReminderSettings(
+        ReminderSettings(enabled: true, hour: 8, minute: 15, leadDays: 3),
+      );
+      await db.customStatement('DROP TABLE reminder_settings');
+      await db.customStatement('''
+        CREATE TABLE reminder_settings (
+          id INTEGER PRIMARY KEY CHECK(id=1),
+          enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+          hour INTEGER NOT NULL CHECK(hour BETWEEN 0 AND 23),
+          minute INTEGER NOT NULL CHECK(minute BETWEEN 0 AND 59),
+          lead_days INTEGER NOT NULL CHECK(lead_days IN (1,3))
+        )
+      ''');
+      await db.customStatement(
+        'INSERT INTO reminder_settings(id, enabled, hour, minute, lead_days) VALUES(1, 1, 8, 15, 3)',
+      );
+      await db.customStatement('PRAGMA user_version = 9');
+      await db.close();
+
+      db = InventoryDatabase(NativeDatabase(file));
+      final migrated = await db.loadReminderSettings();
+      expect(migrated.enabled, isTrue);
+      expect(migrated.hour, 8);
+      expect(migrated.minute, 15);
+      expect(migrated.leadDays, 3);
+      expect(migrated.frequency, ReminderFrequency.daily);
+
+      await db.saveReminderSettings(
+        ReminderSettings(
+          enabled: true,
+          hour: 7,
+          minute: 30,
+          leadDays: 14,
+          frequency: ReminderFrequency.startAndExpiry,
+        ),
+      );
+      final updated = await db.loadReminderSettings();
+      expect(updated.leadDays, 14);
+      expect(updated.frequency, ReminderFrequency.startAndExpiry);
+
+      final exported = await db.exportBackup(includePhotos: false);
+      final rawJson = serializeBackup(exported);
+      final parsed = parseBackup(rawJson);
+      expect(parsed.reminderSettings.leadDays, 14);
+      expect(parsed.reminderSettings.frequency, ReminderFrequency.startAndExpiry);
+
+      // Legacy v9 JSON without 'frequency' defaults safely to daily.
+      final legacyMap = jsonDecode(rawJson) as Map<String, dynamic>;
+      (legacyMap['reminderSettings'] as Map<String, dynamic>).remove('frequency');
+      final legacyParsed = parseBackup(jsonEncode(legacyMap));
+      expect(legacyParsed.reminderSettings.frequency, ReminderFrequency.daily);
+    } finally {
+      await db.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  testWidgets('ReminderScreen configures 1-week lead window and frequency mode', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = InventoryDatabase(NativeDatabase.memory());
+    final controller = ReminderController(
+      db,
+      FakeNotifications(),
+      now: () => DateTime(2026, 11, 1, 8),
+    );
+    addTearDown(() async {
+      controller.dispose();
+      await db.close();
+    });
+    await db.addBatch(
+      BatchDraft(
+        name: 'Eggs',
+        quantity: 6,
+        unit: 'pieces',
+        storage: 'Fridge',
+        printedDate: '2026-11-10',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReminderScreen(database: db, controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('3 days before'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 week before (7 days)').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Every day until expiry'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start of window + expiry day').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Save reminder settings'));
+    await tester.tap(find.text('Save reminder settings'));
+    await tester.pumpAndSettle();
+
+    final saved = await db.loadReminderSettings();
+    expect(saved.leadDays, 7);
+    expect(saved.frequency, ReminderFrequency.startAndExpiry);
+    expect(find.text('Upcoming alerts · 2'), findsOneWidget);
+    expect(find.text('Eggs expires in 1 week'), findsOneWidget);
+    expect(find.text('Eggs expires today'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

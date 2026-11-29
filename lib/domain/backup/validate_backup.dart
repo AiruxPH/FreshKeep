@@ -4,6 +4,7 @@ import '../batch.dart';
 import '../food_photo.dart';
 import '../quantity/quantity_math.dart';
 import '../quantity/validate_quantity.dart';
+import '../reminder.dart';
 import 'backup_models.dart';
 
 /// Validates structural integrity, stock conservation, reversals, photos, and
@@ -217,7 +218,7 @@ void validateBackup(FreshKeepBackup backup) {
       settings.hour > 23 ||
       settings.minute < 0 ||
       settings.minute > 59 ||
-      ![1, 3].contains(settings.leadDays)) {
+      !ReminderSettings.allowedLeadDays.contains(settings.leadDays)) {
     throw const BackupValidationException(
       'Backup contains invalid reminder settings.',
     );

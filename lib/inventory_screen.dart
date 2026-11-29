@@ -226,7 +226,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
-                'Oldest printed dates first, including past dates. Unknown dates come last.',
+                'Oldest expiry dates first, including past dates. Unknown dates come last.',
               ),
             ),
         ],

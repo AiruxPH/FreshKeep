@@ -400,7 +400,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                 icon: const Icon(Icons.calendar_today_outlined),
                 label: Text(
                   row.date == null
-                      ? 'Add printed date'
+                      ? 'Add expiry date'
                       : BatchDraft.dateOnly(row.date!),
                 ),
               ),
@@ -540,7 +540,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Use separate entries for different foods or printed dates.',
+                    'Use separate entries for different foods or expiry dates.',
                   ),
                   if (_ocrDrafted) ...[
                     const SizedBox(height: 10),
@@ -549,7 +549,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          'Drafted from label scan. Review name, quantity, storage, and printed date before saving.',
+                          'Drafted from label scan. Review name, quantity, storage, and expiry date before saving.',
                           style: TextStyle(
                             color: Theme.of(
                               context,

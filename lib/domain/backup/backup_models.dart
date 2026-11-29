@@ -115,7 +115,7 @@ class FreshKeepBackup {
 
   static const formatTag = 'freshkeep_backup';
   static const currentFormatVersion = 1;
-  static const currentDbSchemaVersion = 9;
+  static const currentDbSchemaVersion = 10;
 
   final int formatVersion;
   final int dbSchemaVersion;

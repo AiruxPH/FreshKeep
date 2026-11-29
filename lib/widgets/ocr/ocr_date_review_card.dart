@@ -29,7 +29,7 @@ class OcrDateReviewCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Printed expiration date',
+              'Expiry date',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
@@ -105,7 +105,7 @@ class OcrDateReviewCard extends StatelessWidget {
                         },
                   icon: const Icon(Icons.calendar_today_outlined),
                   label: Text(
-                    selectedDate == null ? 'Pick printed date' : 'Change date',
+                    selectedDate == null ? 'Pick expiry date' : 'Change date',
                   ),
                 ),
                 if (selectedDate != null)

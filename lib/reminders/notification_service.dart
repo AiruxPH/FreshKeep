@@ -1,9 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../domain/format_reminder_notification.dart';
 import '../domain/reminder.dart';
 import 'resolve_local_timezone.dart';
 
@@ -45,16 +48,34 @@ class AndroidNotifications implements NotificationService {
   bool _initialized = false;
   @override
   bool get supported => true;
+  static const _brandGreen = Color(0xFF226345);
+  static const _maxScheduledAlarms = 64;
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'freshkeep_dates',
-      'Food date reminders',
-      channelDescription: 'Reminders to review recorded printed food dates.',
+      'Food expiry reminders',
+      channelDescription: 'Reminders for upcoming food expiry dates.',
       icon: 'ic_stat_freshkeep',
+      color: _brandGreen,
       importance: Importance.high,
       priority: Priority.high,
     ),
   );
+
+  NotificationDetails _detailsFor(String title, String body) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'freshkeep_dates',
+          'Food expiry reminders',
+          channelDescription: 'Reminders for upcoming food expiry dates.',
+          icon: 'ic_stat_freshkeep',
+          color: _brandGreen,
+          importance: Importance.high,
+          priority: Priority.high,
+          groupKey: 'freshkeep_expiry_alerts',
+          styleInformation: BigTextStyleInformation(body, contentTitle: title),
+        ),
+      );
 
   Future<void> _initialize() async {
     if (_initialized) return;
@@ -92,17 +113,17 @@ class AndroidNotifications implements NotificationService {
     final zone = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(resolveLocalTimezone(zone.identifier));
     try {
-      for (final reminder in plan) {
+      for (final reminder in plan.take(_maxScheduledAlarms)) {
         final at = tz.TZDateTime.from(reminder.at, tz.local);
         if (!at.isAfter(tz.TZDateTime.now(tz.local))) continue;
+        final title = formatReminderTitle(reminder);
+        final body = formatReminderBody(reminder);
         await _plugin.zonedSchedule(
           id: reminder.id,
-          title: 'Review ${reminder.food}',
-          body: reminder.dateSource == 'suggested'
-              ? 'Suggested date (guidance): ${reminder.printedDate}. Review this batch in FreshKeep.'
-              : 'Printed date: ${reminder.printedDate}. Review this batch in FreshKeep.',
+          title: title,
+          body: body,
           scheduledDate: at,
-          notificationDetails: _details,
+          notificationDetails: _detailsFor(title, body),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: '${reminder.batchId}',
         );
@@ -133,7 +154,7 @@ class AndroidNotifications implements NotificationService {
       id: 2147483640,
       title: 'FreshKeep test reminder',
       body:
-          'Notifications are available. Scheduled delivery still needs a device check.',
+          'Expiry notifications are enabled. You will be alerted based on your chosen lead window and frequency.',
       notificationDetails: _details,
     );
   }

@@ -103,7 +103,7 @@ void main() {
       await tester.pumpWidget(FreshKeepApp(database: database));
       await tester.pumpAndSettle();
       expect(find.text('Past date'), findsOneWidget);
-      expect(find.text('Printed date · 2000-01-01'), findsOneWidget);
+      expect(find.text('Expiry date · 2000-01-01'), findsOneWidget);
       await tester.ensureVisible(find.byTooltip('View batch details'));
       await tester.tap(find.byTooltip('View batch details'));
       await tester.pumpAndSettle();
@@ -185,7 +185,7 @@ void main() {
       ),
     );
     expect(find.text('4 hours left'), findsOneWidget);
-    expect(find.text('Printed date · 2026-11-01 14:00'), findsOneWidget);
+    expect(find.text('Expiry date · 2026-11-01 14:00'), findsOneWidget);
     // After the time has passed on the same day → Past date chip
     now = DateTime(2026, 11, 1, 15, 0);
     await tester.pump(const Duration(minutes: 1));

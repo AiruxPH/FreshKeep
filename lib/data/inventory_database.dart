@@ -16,6 +16,7 @@ import '../domain/inventory_report.dart';
 import '../domain/reminder.dart';
 import 'backup/export_database_backup.dart';
 import 'backup/import_database_backup.dart';
+import 'migrate_v10_reminder_options.dart';
 import 'migrate_v9_categories_and_decimals.dart';
 
 /// Explicit SQL for the initial schema, with versioned migrations.
@@ -44,7 +45,7 @@ class InventoryDatabase extends GeneratedDatabase {
             ),
       );
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   @override
@@ -124,6 +125,9 @@ class InventoryDatabase extends GeneratedDatabase {
           }
           if (from < 9) {
             await migrateToV9CategoriesAndDecimals(this, from: from);
+          }
+          if (from < 10 && from >= 3) {
+            await migrateToV10ReminderOptions(this);
           }
         });
       } finally {
@@ -331,7 +335,8 @@ class InventoryDatabase extends GeneratedDatabase {
       customStatement('''CREATE TABLE reminder_settings (
     id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
     hour INTEGER NOT NULL CHECK(hour BETWEEN 0 AND 23), minute INTEGER NOT NULL CHECK(minute BETWEEN 0 AND 59),
-    lead_days INTEGER NOT NULL CHECK(lead_days IN (1,3)))''');
+    lead_days INTEGER NOT NULL CHECK(lead_days IN (1,3,7,14)),
+    frequency TEXT NOT NULL DEFAULT 'daily' CHECK(frequency IN ('daily','startAndExpiry','leadOnly')))''');
 
   Future<ReminderSettings> loadReminderSettings() async {
     final rows = await customSelect(
@@ -344,20 +349,24 @@ class InventoryDatabase extends GeneratedDatabase {
       hour: row.read<int>('hour'),
       minute: row.read<int>('minute'),
       leadDays: row.read<int>('lead_days'),
+      frequency: ReminderFrequency.fromName(
+        row.readNullable<String>('frequency'),
+      ),
     );
   }
 
   Future<void> saveReminderSettings(ReminderSettings settings) =>
       customStatement(
         '''
-    INSERT INTO reminder_settings(id,enabled,hour,minute,lead_days) VALUES(1,?,?,?,?)
-    ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,hour=excluded.hour,minute=excluded.minute,lead_days=excluded.lead_days
+    INSERT INTO reminder_settings(id,enabled,hour,minute,lead_days,frequency) VALUES(1,?,?,?,?,?)
+    ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,hour=excluded.hour,minute=excluded.minute,lead_days=excluded.lead_days,frequency=excluded.frequency
   ''',
         [
           settings.enabled ? 1 : 0,
           settings.hour,
           settings.minute,
           settings.leadDays,
+          settings.frequency.name,
         ],
       );
 

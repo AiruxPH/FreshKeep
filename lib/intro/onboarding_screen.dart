@@ -132,7 +132,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         icon: Icons.inventory_2_outlined,
                         title: 'Track batches & dates',
                         subtitle:
-                            'Printed dates, expiry times, and cited storage guidance.',
+                            'Expiry dates, times, and cited storage guidance.',
                       ),
                       const SizedBox(height: 12),
                       const IntroFeatureTile(

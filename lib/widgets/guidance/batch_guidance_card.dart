@@ -60,7 +60,7 @@ class BatchGuidanceCard extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
-                  'Printed date takes priority for status and reminders.',
+                  'Expiry date takes priority for status and reminders.',
                 ),
               ),
             const SizedBox(height: 8),

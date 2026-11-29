@@ -72,8 +72,8 @@ class BatchDateLabel extends StatelessWidget {
     final String? dateDisplay;
     if (printedDate != null) {
       dateDisplay = printedTime != null
-          ? 'Printed date · $printedDate $printedTime'
-          : 'Printed date · $printedDate';
+          ? 'Expiry date · $printedDate $printedTime'
+          : 'Expiry date · $printedDate';
     } else if (guidance != null) {
       dateDisplay = guidance!.hasRange
           ? 'Suggested date · ${guidance!.suggestedDate} (to ${guidance!.suggestedEndDate})'
@@ -89,12 +89,12 @@ class BatchDateLabel extends StatelessWidget {
         Tooltip(
           triggerMode: TooltipTriggerMode.tap,
           message: status == DateStatus.unknown
-              ? 'No printed date was entered. Unknown does not mean fresh or spoiled.'
+              ? 'No expiry date was entered. Unknown does not mean fresh or spoiled.'
               : isSuggested
               ? 'Calculated from saved storage guidance (${guidance!.anchorEvent} ${guidance!.anchorDate}). This is not a printed date or freshness guarantee. Passing it does not record waste.'
               : status == DateStatus.hoursLeft
-              ? 'The printed time on the packaging. This label describes the printed datetime, not freshness.'
-              : 'Compared with today on your device. This label describes the printed date, not freshness. Passing it does not record waste.',
+              ? 'The expiry time recorded on the packaging. This label describes the recorded expiry time, not freshness.'
+              : 'Compared with today on your device. This label describes the recorded expiry date, not freshness. Passing it does not record waste.',
           child: Chip(
             avatar: Icon(icon, size: 18, color: foreground),
             label: Text(chipLabel, style: TextStyle(color: foreground)),

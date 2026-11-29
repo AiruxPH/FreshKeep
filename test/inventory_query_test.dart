@@ -180,6 +180,8 @@ void main() {
         find.text('No batches match your search and filters.'),
         findsOneWidget,
       );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Show all batches'));
       await tester.pumpAndSettle();
       expect(find.text('Showing 3 of 3 batches'), findsOneWidget);

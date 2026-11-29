@@ -251,7 +251,7 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
                     icon: const Icon(Icons.calendar_today_outlined),
                     label: Text(
                       _date == null
-                          ? 'Printed date (optional)'
+                          ? 'Expiry date (optional)'
                           : BatchDraft.dateOnly(_date!),
                     ),
                   ),

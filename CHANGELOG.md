@@ -1,5 +1,18 @@
 # Offline change log
 
+## 2026-11-29 (16:45 +08:00)
+
+- **Reason for change:** User reported from physical-phone testing that Android notifications (`Review Food / Printed date: ...`) lacked urgency, quantity, and storage context, wanted flexible reminder timing/cadence (e.g., 1–2 weeks daily or single alert before expiry), and preferred `"Expiry date"` over `"Printed date"` across UI labels.
+- **Rich Android notifications (`lib/domain/format_reminder_notification.dart`, `lib/reminders/notification_service.dart`, `lib/reminder_screen.dart`):**
+  - Added `formatReminderTitle()` (e.g., `Eggs expires today`, `Eggs expires today at 14:30`, `Eggs expires tomorrow`, `Eggs expires in 1 week`) and `formatReminderBody()` (`6 pieces left · Fridge · Expiry date: 2026-11-28`) so multiple batches are clearly distinguishable.
+  - Styled Android notifications with `#226345` brand green icon accent, `BigTextStyleInformation`, `freshkeep_expiry_alerts` grouping, and a 64-alarm scheduling cap, and synced the in-app Upcoming Alerts preview in `ReminderScreen` to display the exact same messages.
+- **Flexible reminder lead window & frequency (`lib/domain/reminder.dart`, `lib/data/migrate_v10_reminder_options.dart`, `lib/data/inventory_database.dart`, `lib/domain/backup/*`):**
+  - Expanded lead windows to `1 day`, `3 days`, `1 week (7 days)`, and `2 weeks (14 days)` and added `ReminderFrequency` (`daily`, `startAndExpiry`, `leadOnly`), widening notification IDs to `batch.id * 16 + lead` to prevent collisions.
+  - Bumped SQLite `schemaVersion` from `9` to `10` with non-destructive `migrateToV10ReminderOptions()` preserving existing reminder rows and updated JSON backup serialization/parsing/validation (with v9 backward compatibility).
+- **Consistent `"Expiry date"` wording (`lib/add_groceries_dialog.dart`, `lib/edit_batch_dialog.dart`, `lib/widgets/batch_date_label.dart`, `lib/batch_details_screen.dart`, `lib/inventory_screen.dart`, `lib/widgets/guidance/batch_guidance_card.dart`, `lib/widgets/ocr/ocr_date_review_card.dart`, `lib/intro/onboarding_screen.dart`):**
+  - Updated `"Add printed date"` / `"Printed date"` UI labels to `"Add expiry date"` / `"Expiry date"` while preserving `"Suggested date (guidance)"` and truthful non-freshness tooltips.
+- **Verification (`test/date_status_test.dart`, `test/reminder_test.dart`):** Updated label assertions and added tests for notification formatting, 1-/2-week lead windows, all 3 frequency modes, `v9 → v10` migration, backup round-trip, and `ReminderScreen` controls.
+
 ## 2026-11-29 (15:53 +08:00)
 
 - **Reason for change:** User reported from web testing that the floating `"Category"` label inside `Storage & date` on `AddGroceriesScreen` was clipped along the top edge.
