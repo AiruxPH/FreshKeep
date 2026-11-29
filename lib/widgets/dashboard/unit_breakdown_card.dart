@@ -13,6 +13,8 @@ class UnitBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final remaining = report.remainingByUnit;
     final waste = report.disposedByUnit;
 
@@ -48,10 +50,10 @@ class UnitBreakdownCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: remainingFraction,
                 minHeight: 6,
-                backgroundColor: const Color(0xFFF3D4D4),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF28664B),
-                ),
+                backgroundColor: isDark
+                    ? const Color(0xFF5C2B2B)
+                    : const Color(0xFFF3D4D4),
+                valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
               ),
             ),
           ],

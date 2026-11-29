@@ -69,7 +69,9 @@ class DateAttentionCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: activeBatches == 0 ? 0 : count / activeBatches,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFF0F2EE),
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         valueColor: AlwaysStoppedAnimation<Color>(color),
                       ),
                     ),

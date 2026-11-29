@@ -24,6 +24,7 @@ class BatchDateLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final now = LocalDayScope.of(context);
     final effectiveDate = printedDate ?? guidance?.suggestedDate;
     final effectiveTime = printedDate != null ? printedTime : null;
@@ -32,33 +33,33 @@ class BatchDateLabel extends StatelessWidget {
     final (icon, background, foreground) = switch (status) {
       DateStatus.later => (
         Icons.event_outlined,
-        const Color(0xFFE8EFF7),
-        const Color(0xFF294B70),
+        isDark ? const Color(0xFF21354A) : const Color(0xFFE8EFF7),
+        isDark ? const Color(0xFF9AC5F4) : const Color(0xFF294B70),
       ),
       DateStatus.soon => (
         Icons.schedule,
-        const Color(0xFFFFEFCB),
-        const Color(0xFF674B00),
+        isDark ? const Color(0xFF473712) : const Color(0xFFFFEFCB),
+        isDark ? const Color(0xFFFFD98A) : const Color(0xFF674B00),
       ),
       DateStatus.hoursLeft => (
         Icons.timer_outlined,
-        const Color(0xFFFFE0B2),
-        const Color(0xFF7A3D00),
+        isDark ? const Color(0xFF4F2F12) : const Color(0xFFFFE0B2),
+        isDark ? const Color(0xFFFFC58A) : const Color(0xFF7A3D00),
       ),
       DateStatus.today => (
         Icons.today,
-        const Color(0xFFFFDFBE),
-        const Color(0xFF743700),
+        isDark ? const Color(0xFF4D2B12) : const Color(0xFFFFDFBE),
+        isDark ? const Color(0xFFFFBD85) : const Color(0xFF743700),
       ),
       DateStatus.past => (
         Icons.event_busy,
-        const Color(0xFFF8DFDF),
-        const Color(0xFF822D2D),
+        isDark ? const Color(0xFF4A2020) : const Color(0xFFF8DFDF),
+        isDark ? const Color(0xFFFFB4AB) : const Color(0xFF822D2D),
       ),
       DateStatus.unknown => (
         Icons.help_outline,
-        const Color(0xFFEAEAEA),
-        const Color(0xFF424242),
+        isDark ? const Color(0xFF313633) : const Color(0xFFEAEAEA),
+        isDark ? const Color(0xFFC8CECA) : const Color(0xFF424242),
       ),
     };
 

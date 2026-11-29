@@ -6,6 +6,8 @@ import 'intro/freshkeep_entry_gate.dart';
 import 'reminders/notification_service.dart';
 import 'reminders/reminder_controller.dart';
 import 'reminders/reminder_lifecycle.dart';
+import 'theme/build_freshkeep_theme.dart';
+import 'theme/theme_controller.dart';
 import 'widgets/local_day_scope.dart';
 
 void main() {
@@ -21,89 +23,83 @@ void main() {
   );
 }
 
-class FreshKeepApp extends StatelessWidget {
+class FreshKeepApp extends StatefulWidget {
   const FreshKeepApp({
     super.key,
     required this.database,
     this.reminders,
+    this.themeController,
     this.showSplash = false,
     this.showOnboardingIfNeeded = false,
     this.splashDuration = const Duration(milliseconds: 1100),
   });
   final InventoryDatabase database;
   final ReminderController? reminders;
+  final ThemeController? themeController;
   final bool showSplash;
   final bool showOnboardingIfNeeded;
   final Duration splashDuration;
+
+  @override
+  State<FreshKeepApp> createState() => _FreshKeepAppState();
+}
+
+class _FreshKeepAppState extends State<FreshKeepApp> {
+  late final ThemeController _theme;
+  late final bool _ownsThemeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsThemeController = widget.themeController == null;
+    _theme =
+        widget.themeController ??
+        ThemeController(
+          widget.database,
+          onColorChanged: widget.reminders?.updateAccentColor,
+        );
+    _theme.load();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsThemeController) _theme.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => LocalDayScope(
     child: ReminderLifecycle(
-      controller: reminders,
-      child: MaterialApp(
-        title: 'FreshKeep',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF28664B)),
-          scaffoldBackgroundColor: const Color(0xFFF7F8F3),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFFF7F8F3),
-            surfaceTintColor: Colors.transparent,
-          ),
-          cardTheme: CardThemeData(
-            color: Colors.white,
-            elevation: 0,
-            margin: const EdgeInsets.symmetric(vertical: 6),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xFFE0E6DF)),
+      controller: widget.reminders,
+      child: ListenableBuilder(
+        listenable: _theme,
+        builder: (context, _) {
+          final seedColor = _theme.settings.seedColor;
+          return MaterialApp(
+            title: 'FreshKeep',
+            debugShowCheckedModeBanner: false,
+            theme: buildFreshKeepTheme(
+              seedColor: seedColor,
+              brightness: Brightness.light,
             ),
-          ),
-          navigationBarTheme: const NavigationBarThemeData(
-            backgroundColor: Colors.white,
-            indicatorColor: Color(0xFFDDECE1),
-            height: 76,
-          ),
-          navigationRailTheme: const NavigationRailThemeData(
-            backgroundColor: Colors.white,
-            indicatorColor: Color(0xFFDDECE1),
-          ),
-          filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(64, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+            darkTheme: buildFreshKeepTheme(
+              seedColor: seedColor,
+              brightness: Brightness.dark,
+            ),
+            themeMode: _theme.settings.themeMode,
+            home: FreshKeepEntryGate(
+              database: widget.database,
+              showSplash: widget.showSplash,
+              showOnboardingIfNeeded: widget.showOnboardingIfNeeded,
+              splashDuration: widget.splashDuration,
+              child: AppShell(
+                database: widget.database,
+                reminders: widget.reminders,
+                themeController: _theme,
               ),
             ),
-          ),
-          outlinedButtonTheme: OutlinedButtonThemeData(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(64, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          floatingActionButtonTheme: const FloatingActionButtonThemeData(
-            backgroundColor: Color(0xFF28664B),
-            foregroundColor: Colors.white,
-          ),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            filled: true,
-            fillColor: Colors.white,
-          ),
-          useMaterial3: true,
-        ),
-        home: FreshKeepEntryGate(
-          database: database,
-          showSplash: showSplash,
-          showOnboardingIfNeeded: showOnboardingIfNeeded,
-          splashDuration: splashDuration,
-          child: AppShell(database: database, reminders: reminders),
-        ),
+          );
+        },
       ),
     ),
   );

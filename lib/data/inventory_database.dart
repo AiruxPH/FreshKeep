@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../domain/app_theme_settings.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/batch.dart';
 import '../domain/food_category.dart';
@@ -18,6 +19,7 @@ import 'backup/export_database_backup.dart';
 import 'backup/import_database_backup.dart';
 import 'migrate_v10_reminder_options.dart';
 import 'migrate_v9_categories_and_decimals.dart';
+import 'theme_preferences.dart' as theme_prefs;
 
 /// Explicit SQL for the initial schema, with versioned migrations.
 class InventoryDatabase extends GeneratedDatabase {
@@ -662,6 +664,14 @@ class InventoryDatabase extends GeneratedDatabase {
         )
         .toList();
   }
+
+  /// Loads persisted theme color & light/dark mode preferences.
+  Future<AppThemeSettings> loadThemeSettings() =>
+      theme_prefs.loadThemeSettings(this);
+
+  /// Saves theme color & light/dark mode preferences locally.
+  Future<void> saveThemeSettings(AppThemeSettings settings) =>
+      theme_prefs.saveThemeSettings(this, settings);
 
   /// Exports a consistent point-in-time snapshot of local FreshKeep records.
   Future<FreshKeepBackup> exportBackup({

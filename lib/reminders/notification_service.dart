@@ -12,6 +12,7 @@ import 'resolve_local_timezone.dart';
 
 abstract class NotificationService {
   bool get supported;
+  void setAccentColor(Color color);
   Future<String> replace(
     List<PlannedReminder> plan, {
     required bool enabled,
@@ -24,6 +25,8 @@ abstract class NotificationService {
 class PreviewNotifications implements NotificationService {
   @override
   bool get supported => false;
+  @override
+  void setAccentColor(Color color) {}
   @override
   Future<String> replace(
     List<PlannedReminder> plan, {
@@ -46,17 +49,22 @@ NotificationService createNotificationService() =>
 class AndroidNotifications implements NotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  Color _accentColor = const Color(0xFF28664B);
   @override
   bool get supported => true;
-  static const _brandGreen = Color(0xFF226345);
+  @override
+  void setAccentColor(Color color) {
+    _accentColor = color;
+  }
+
   static const _maxScheduledAlarms = 64;
-  static const _details = NotificationDetails(
+  NotificationDetails get _testDetails => NotificationDetails(
     android: AndroidNotificationDetails(
       'freshkeep_dates',
       'Food expiry reminders',
       channelDescription: 'Reminders for upcoming food expiry dates.',
       icon: 'ic_stat_freshkeep',
-      color: _brandGreen,
+      color: _accentColor,
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -69,7 +77,7 @@ class AndroidNotifications implements NotificationService {
           'Food expiry reminders',
           channelDescription: 'Reminders for upcoming food expiry dates.',
           icon: 'ic_stat_freshkeep',
-          color: _brandGreen,
+          color: _accentColor,
           importance: Importance.high,
           priority: Priority.high,
           groupKey: 'freshkeep_expiry_alerts',
@@ -155,7 +163,7 @@ class AndroidNotifications implements NotificationService {
       title: 'FreshKeep test reminder',
       body:
           'Expiry notifications are enabled. You will be alerted based on your chosen lead window and frequency.',
-      notificationDetails: _details,
+      notificationDetails: _testDetails,
     );
   }
 

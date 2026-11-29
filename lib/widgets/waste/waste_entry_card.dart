@@ -16,6 +16,7 @@ class WasteEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final local = entry.createdAt.toLocal();
     final locale = MaterialLocalizations.of(context);
     return Card(
@@ -40,13 +41,17 @@ class WasteEntryCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8DFDF),
+                    color: isDark
+                        ? const Color(0xFF4A2020)
+                        : const Color(0xFFF8DFDF),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     'Discarded ${quantityLabel(entry.quantity, entry.unit)}',
-                    style: const TextStyle(
-                      color: Color(0xFF822D2D),
+                    style: TextStyle(
+                      color: isDark
+                          ? const Color(0xFFFFB4AB)
+                          : const Color(0xFF822D2D),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

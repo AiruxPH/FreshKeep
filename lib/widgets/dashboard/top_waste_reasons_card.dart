@@ -47,7 +47,9 @@ class TopWasteReasonsCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: item.count / totalDisposals,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFF5ECEC),
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFB85454),
                         ),

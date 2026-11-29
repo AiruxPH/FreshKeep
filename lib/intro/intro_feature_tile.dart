@@ -15,12 +15,16 @@ class IntroFeatureTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? scheme.surfaceContainerLow : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE0E6DF)),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.65),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,10 +33,10 @@ class IntroFeatureTile extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFDDECE1),
+              color: scheme.primaryContainer,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: const Color(0xFF28664B)),
+            child: Icon(icon, color: scheme.onPrimaryContainer),
           ),
           const SizedBox(width: 14),
           Expanded(

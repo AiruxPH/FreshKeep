@@ -17,8 +17,9 @@ class FreshKeepToastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: const Color(0xFF1E3329),
+      color: scheme.inverseSurface,
       elevation: 6,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
@@ -36,7 +37,7 @@ class FreshKeepToastCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: scheme.onInverseSurface),
                 ),
               ),
               if (actionLabel != null)
@@ -47,8 +48,8 @@ class FreshKeepToastCard extends StatelessWidget {
                   },
                   child: Text(
                     actionLabel!,
-                    style: const TextStyle(
-                      color: Color(0xFFA7E3C0),
+                    style: TextStyle(
+                      color: scheme.inversePrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

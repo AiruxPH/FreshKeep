@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../data/inventory_database.dart';
 import '../domain/reminder.dart';
@@ -28,10 +28,21 @@ class ReminderController extends ChangeNotifier {
     return refresh();
   }
 
+  /// Updates the notification accent color and reschedules pending alerts if
+  /// reminders are enabled so upcoming notifications match the chosen theme.
+  void updateAccentColor(Color color) {
+    service.setAccentColor(color);
+    if (!settings.enabled || _disposed) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () => refresh());
+  }
+
   Future<void> refresh({bool requestPermission = false}) {
     final work = _queue.then((_) async {
       if (_disposed) return;
       try {
+        final theme = await database.loadThemeSettings();
+        service.setAccentColor(theme.seedColor);
         settings = await database.loadReminderSettings();
         final batches = await database.loadBatches();
         plan = planReminders(batches, settings, now());

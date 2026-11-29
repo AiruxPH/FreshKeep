@@ -1,5 +1,20 @@
 # Offline change log
 
+## 2026-11-29 (18:15 +08:00)
+
+- **Reason for change:** User requested customizable app theme colors (with both curated color presets and custom color sliders) plus Light / Dark / System mode based on participant feedback.
+- **Domain & theme builder (`lib/domain/app_theme_preset.dart`, `lib/domain/app_theme_settings.dart`, `lib/domain/parse_theme_seed_color.dart`, `lib/theme/build_freshkeep_theme.dart`, `lib/theme/theme_controller.dart`):**
+  - Added 8 WCAG-friendly curated palettes (`Botanical Green` default `#28664B`, `Ocean Blue`, `Sakura Rose`, `Lavender Plum`, `Sunset Coral`, `Honey Amber`, `Teal Mint`, and `Slate Graphite`) and HSL-derived custom seed generation (`0°–359°` hue, `20%–90%` vibrancy at balanced lightness `0.36`).
+  - Added Material 3 Light and Soft Material 3 Dark theme builders plus `ThemeController` reacting automatically across restarts and Replace backup restores.
+- **Persistence & notifications (`lib/data/theme_preferences.dart`, `lib/data/inventory_database.dart`, `lib/reminders/notification_service.dart`, `lib/reminders/reminder_controller.dart`):**
+  - Persisted `'theme_color'` and `'theme_mode'` in the existing `app_preferences` SQLite table with zero schema migration (stays at `v10`, automatically backed up & restored by Local JSON Backup).
+  - Wired `NotificationService.setAccentColor()` and `ReminderController.updateAccentColor()` so Android expiry reminders pick up the user's selected accent color.
+- **Appearance UI & theme adaptation (`lib/appearance_screen.dart`, `lib/widgets/theme/theme_preview_card.dart`, `lib/widgets/theme/custom_color_picker_card.dart`, `lib/main.dart`, `lib/app_shell.dart`, `lib/report_screen.dart`, `lib/intro/*`, `lib/widgets/dashboard/*`, `lib/widgets/waste/waste_entry_card.dart`, `lib/widgets/batch_date_label.dart`, `lib/widgets/toast/freshkeep_toast_card.dart`):**
+  - Added **Appearance & theme** screen accessible from both **Dashboard** (`Icons.palette_outlined`) and **More → Appearance & theme**, featuring Live preview, Light/Dark/System selector, 8 presets, custom hue/vibrancy sliders, and Reset to FreshKeep Green.
+  - Replaced hardcoded brand colors with `Theme.of(context).colorScheme` and adapted Dark Mode contrast while keeping food-safety urgency badges and waste red semantically clear.
+- **Tests (`test/theme_customization_test.dart`, `test/batch_edit_test.dart`, `test/reminder_test.dart`):**
+  - Added tests covering preset/hex/HSL parsing, SQLite `app_preferences` persistence, JSON backup round-trip, notification accent forwarding, and `AppearanceScreen` interactions.
+
 ## 2026-11-29 (17:18 +08:00)
 
 - **Reason for change:** User published the updated `34.13 MB` `arm64-v8a` release APK to GitHub Releases (`v1.0.0`).

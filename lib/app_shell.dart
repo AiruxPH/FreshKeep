@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'appearance_screen.dart';
 import 'backup_screen.dart';
 import 'data/inventory_database.dart';
 import 'guidance_screen.dart';
@@ -8,11 +9,18 @@ import 'ocr/scan_label_screen.dart';
 import 'reminder_screen.dart';
 import 'reminders/reminder_controller.dart';
 import 'report_screen.dart';
+import 'theme/theme_controller.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.database, this.reminders});
+  const AppShell({
+    super.key,
+    required this.database,
+    this.reminders,
+    this.themeController,
+  });
   final InventoryDatabase database;
   final ReminderController? reminders;
+  final ThemeController? themeController;
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -26,6 +34,16 @@ class _AppShellState extends State<AppShell> {
       _selected = index;
       if (index == 0) _inventoryRevision++;
     });
+  }
+
+  void _openAppearance() {
+    final controller = widget.themeController;
+    if (controller == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppearanceScreen(controller: controller),
+      ),
+    );
   }
 
   static const _labels = ['Inventory', 'Dashboard', 'Waste', 'More'];
@@ -45,7 +63,12 @@ class _AppShellState extends State<AppShell> {
         refreshToken: _inventoryRevision,
       ),
       _selected == 1
-          ? ReportScreen(database: widget.database)
+          ? ReportScreen(
+              database: widget.database,
+              onOpenAppearance: widget.themeController == null
+                  ? null
+                  : _openAppearance,
+            )
           : const SizedBox(),
       _selected == 2
           ? ReportScreen(database: widget.database, wasteLog: true)
@@ -75,6 +98,18 @@ class _AppShellState extends State<AppShell> {
             Card(
               child: Column(
                 children: [
+                  if (widget.themeController != null) ...[
+                    ListTile(
+                      leading: const Icon(Icons.palette_outlined),
+                      title: const Text('Appearance & theme'),
+                      subtitle: const Text(
+                        'Customize app colors and light or dark mode',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _openAppearance,
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                  ],
                   ListTile(
                     leading: const Icon(Icons.notifications_outlined),
                     title: const Text('Reminders'),

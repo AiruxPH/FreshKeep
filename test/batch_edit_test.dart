@@ -18,6 +18,8 @@ class EditTestNotifications implements NotificationService {
   @override
   bool get supported => true;
   @override
+  void setAccentColor(Color color) {}
+  @override
   Future<String> replace(
     List<PlannedReminder> plan, {
     required bool enabled,

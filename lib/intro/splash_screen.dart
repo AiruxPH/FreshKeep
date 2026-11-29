@@ -37,8 +37,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final background = isDark ? scheme.primaryContainer : scheme.primary;
+    final foreground = isDark ? scheme.onPrimaryContainer : scheme.onPrimary;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF226345),
+      backgroundColor: background,
       body: SafeArea(
         child: Center(
           child: FadeTransition(
@@ -60,10 +65,10 @@ class _SplashScreenState extends State<SplashScreen>
                         errorBuilder: (_, _, _) => Container(
                           width: 108,
                           height: 108,
-                          color: const Color(0xFF28664B),
-                          child: const Icon(
+                          color: background,
+                          child: Icon(
                             Icons.eco_outlined,
-                            color: Color(0xFFF7F8F3),
+                            color: foreground,
                             size: 54,
                           ),
                         ),
@@ -76,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen>
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFF7F8F3),
+                            color: foreground,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -84,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen>
                       'Offline kitchen inventory',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: const Color(0xFFDDECE1),
+                        color: foreground.withValues(alpha: 0.85),
                       ),
                     ),
                   ],

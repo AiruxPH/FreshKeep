@@ -10,6 +10,8 @@ class DashboardStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth >= 700
@@ -22,8 +24,10 @@ class DashboardStatGrid extends StatelessWidget {
             _StatCard(
               width: width,
               icon: Icons.inventory_2_outlined,
-              tint: const Color(0xFFE8EFF7),
-              iconColor: const Color(0xFF294B70),
+              tint: isDark ? const Color(0xFF21354A) : const Color(0xFFE8EFF7),
+              iconColor: isDark
+                  ? const Color(0xFF9AC5F4)
+                  : const Color(0xFF294B70),
               label: 'Total batches',
               value: report.batches.length,
               help: 'All saved batches, including those used up.',
@@ -31,8 +35,8 @@ class DashboardStatGrid extends StatelessWidget {
             _StatCard(
               width: width,
               icon: Icons.kitchen_outlined,
-              tint: const Color(0xFFDDECE1),
-              iconColor: const Color(0xFF28664B),
+              tint: scheme.primaryContainer,
+              iconColor: scheme.onPrimaryContainer,
               label: 'In stock',
               value: report.activeBatches,
               help: 'Batches with food remaining.',
@@ -40,8 +44,8 @@ class DashboardStatGrid extends StatelessWidget {
             _StatCard(
               width: width,
               icon: Icons.check_circle_outline,
-              tint: const Color(0xFFEAEAEA),
-              iconColor: const Color(0xFF424242),
+              tint: scheme.surfaceContainerHighest,
+              iconColor: scheme.onSurfaceVariant,
               label: 'Used up',
               value: report.depletedBatches,
               help: 'Empty batches with saved history.',
@@ -49,8 +53,10 @@ class DashboardStatGrid extends StatelessWidget {
             _StatCard(
               width: width,
               icon: Icons.delete_outline,
-              tint: const Color(0xFFF8DFDF),
-              iconColor: const Color(0xFF822D2D),
+              tint: isDark ? const Color(0xFF4A2323) : const Color(0xFFF8DFDF),
+              iconColor: isDark
+                  ? const Color(0xFFFFB4AB)
+                  : const Color(0xFF822D2D),
               label: 'Disposals',
               value: report.disposals.length,
               help: 'Recorded waste that have not been undone.',

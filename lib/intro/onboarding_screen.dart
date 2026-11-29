@@ -54,8 +54,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8F3),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -76,14 +76,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDDECE1),
+                            color: scheme.primaryContainer,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             'Welcome',
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
-                                  color: const Color(0xFF28664B),
+                                  color: scheme.onPrimaryContainer,
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
@@ -101,10 +101,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             errorBuilder: (_, _, _) => Container(
                               width: 96,
                               height: 96,
-                              color: const Color(0xFF28664B),
-                              child: const Icon(
+                              color: scheme.primary,
+                              child: Icon(
                                 Icons.eco_outlined,
-                                color: Colors.white,
+                                color: scheme.onPrimary,
                                 size: 48,
                               ),
                             ),
@@ -118,7 +118,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         style: Theme.of(context).textTheme.headlineLarge
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF1E3329),
+                              color: scheme.onSurface,
                             ),
                       ),
                       const SizedBox(height: 8),

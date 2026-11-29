@@ -20,9 +20,11 @@ class ReportScreen extends StatefulWidget {
     super.key,
     required this.database,
     this.wasteLog = false,
+    this.onOpenAppearance,
   });
   final InventoryDatabase database;
   final bool wasteLog;
+  final VoidCallback? onOpenAppearance;
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -254,6 +256,12 @@ class _ReportScreenState extends State<ReportScreen> {
     appBar: AppBar(
       title: Text(widget.wasteLog ? 'Waste log' : 'Dashboard'),
       actions: [
+        if (!widget.wasteLog && widget.onOpenAppearance != null)
+          IconButton(
+            onPressed: widget.onOpenAppearance,
+            tooltip: 'Appearance & theme',
+            icon: const Icon(Icons.palette_outlined),
+          ),
         IconButton(
           onPressed: _loading ? null : _load,
           tooltip: 'Refresh report',
