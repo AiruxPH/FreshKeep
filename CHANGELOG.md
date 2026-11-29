@@ -1,5 +1,13 @@
 # Offline change log
 
+## 2026-11-29 (15:45 +08:00)
+
+- **Reason for change:** User created dedicated Firebase project `freshkeep-app-94c9e` (`freshkeep-app`) for testing FreshKeep on iPhone Safari and desktop browsers without building a native iOS release.
+- **Firebase Hosting deploy & landing page update (`.firebaserc`, `docs/index.html`):**
+  - Linked `.firebaserc` default project to `freshkeep-app-94c9e`.
+  - Built release Flutter Web bundle (`flutter build web --release --no-pub`, `130.6s`, Wasm dry run passing) and deployed 42 files to Firebase Hosting (`https://freshkeep-app-94c9e.web.app`).
+  - Added the `Open FreshKeep Web App` card (linking to `https://freshkeep-app-94c9e.web.app`) and iPhone Safari *Add to Home Screen* / web-notice instructions to `docs/index.html`.
+
 ## 2026-11-29 (15:35 +08:00)
 
 - **Reason for change:** User requested setting up Firebase Hosting for browser/iPhone Safari testing without building a native iOS release.
