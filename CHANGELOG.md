@@ -1,5 +1,10 @@
 # Offline change log
 
+## 2026-11-29 (17:18 +08:00)
+
+- **Reason for change:** User published the updated `34.13 MB` `arm64-v8a` release APK to GitHub Releases (`v1.0.0`).
+- **Landing page (`docs/index.html`):** Switched the primary Android download button to the direct GitHub Release asset URL (`https://github.com/AiruxPH/FreshKeep/releases/download/v1.0.0/app-arm64-v8a-release.apk`) and kept the Google Drive link as a secondary backup mirror.
+
 ## 2026-11-29 (17:06 +08:00)
 
 - **Reason for change:** Rebuilt split-ABI Android release APKs and Flutter Web with schema v10 reminder cadence, rich Android notifications, and consistent `"Expiry date"` wording, and attempted hosting `.apk` directly on Firebase Hosting.
