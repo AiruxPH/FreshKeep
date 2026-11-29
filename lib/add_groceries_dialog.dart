@@ -331,7 +331,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
           const SizedBox(height: 8),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: 8),
+            childrenPadding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
             maintainState: true,
             initiallyExpanded: row.storageExpanded,
             onExpansionChanged: (expanded) =>

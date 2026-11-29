@@ -1,5 +1,12 @@
 # Offline change log
 
+## 2026-11-29 (15:53 +08:00)
+
+- **Reason for change:** User reported from web testing that the floating `"Category"` label inside `Storage & date` on `AddGroceriesScreen` was clipped along the top edge.
+- **Cause of visual bug:** Material 3 `OutlineInputBorder` floating labels sit above the input box border and were clipped by `ExpansionTile`'s internal `ClipRect` when `childrenPadding` had `top: 0`.
+- **UI fixes (`lib/add_groceries_dialog.dart`, `lib/inventory_screen.dart`, `lib/widgets/waste/waste_filters_bar.dart`):**
+  - Updated `childrenPadding` top inset from `0` to `10` on the `ExpansionTile` sections in `AddGroceriesScreen` (`Storage & date`), `InventoryScreen` (`Filters and sort`), and `WasteFiltersBar` (`Filters and sort`) so `"Category"`, `"Storage filter"`, and `"Unit filter"` floating labels display cleanly without clipping.
+
 ## 2026-11-29 (15:45 +08:00)
 
 - **Reason for change:** User created dedicated Firebase project `freshkeep-app-94c9e` (`freshkeep-app`) for testing FreshKeep on iPhone Safari and desktop browsers without building a native iOS release.

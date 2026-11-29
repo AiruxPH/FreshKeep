@@ -90,7 +90,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
         title: const Text('Filters and sort'),
-        childrenPadding: const EdgeInsets.only(bottom: 12),
+        childrenPadding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
