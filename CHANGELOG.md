@@ -1,5 +1,13 @@
 # Offline change log
 
+## 2026-11-29 (17:06 +08:00)
+
+- **Reason for change:** Rebuilt split-ABI Android release APKs and Flutter Web with schema v10 reminder cadence, rich Android notifications, and consistent `"Expiry date"` wording, and attempted hosting `.apk` directly on Firebase Hosting.
+- **Cause of Firebase `.apk` upload failure:** `firebase deploy --only hosting` returned `HTTP Error: 400 — Executable files are forbidden on the Spark billing plan` because Firebase's free Spark tier blocks `.apk` and executable uploads.
+- **Resolution & verification (`firebase.json`, `docs/index.html`, `build/app/outputs/flutter-apk/`):**
+  - Rebuilt split-ABI release APKs (`flutter build apk --release --split-per-abi`, `356.3s`: `app-arm64-v8a-release.apk` **34.13 MB**, `app-armeabi-v7a-release.apk` **27.57 MB**, `app-x86_64-release.apk` **36.05 MB**).
+  - Removed the staged `build/web/downloads/` folder and `/downloads/*.apk` rule from `firebase.json`, redeployed Flutter Web cleanly to `https://freshkeep-app-94c9e.web.app`, and restored the working Google Drive download link in `docs/index.html`.
+
 ## 2026-11-29 (16:45 +08:00)
 
 - **Reason for change:** User reported from physical-phone testing that Android notifications (`Review Food / Printed date: ...`) lacked urgency, quantity, and storage context, wanted flexible reminder timing/cadence (e.g., 1–2 weeks daily or single alert before expiry), and preferred `"Expiry date"` over `"Printed date"` across UI labels.
