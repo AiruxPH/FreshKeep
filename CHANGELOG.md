@@ -1,5 +1,23 @@
 # Offline change log
 
+## 2026-12-07 (15:30 +08:00)
+
+- **Reason for change:** User requested deploying the updated schema v11 release web bundle to Firebase Hosting (`freshkeep-app-94c9e`).
+- **Web deployment (`build/web` → `https://freshkeep-app-94c9e.web.app`):**
+  - Deployed 42 files via `npx -y firebase-tools@latest deploy --only hosting --project freshkeep-app-94c9e --non-interactive`.
+  - Verified live HTTP `200 OK` on `/` (`text/html; charset=utf-8`) and `/sqlite3.wasm` (`application/wasm`).
+
+## 2026-12-07 (15:24 +08:00)
+
+- **Reason for change:** User requested building the release Web bundle and Android release APKs after the schema v11 post-presentation revisions.
+- **Web release bundle (`build/web`):**
+  - Built release web bundle (`flutter build web --release --no-pub`, `113.1s`, Wasm dry run succeeded); verified `build/web/index.html` and `build/web/sqlite3.wasm`.
+- **Android split-ABI release APKs (`build/app/outputs/flutter-apk/`):**
+  - Built split-ABI release APKs (`flutter build apk --release --split-per-abi`, `222.0s`):
+    - `app-armeabi-v7a-release.apk` (`27.9 MB`)
+    - `app-arm64-v8a-release.apk` (`34.3 MB`)
+    - `app-x86_64-release.apk` (`36.3 MB`)
+
 ## 2026-12-07 (15:15 +08:00)
 
 - **Reason for change:** Implemented all 7 post-presentation revisions plus category/storage tooltips requested after teacher review.
