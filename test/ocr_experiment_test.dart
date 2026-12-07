@@ -11,7 +11,9 @@ import 'package:freshkeep/domain/ocr/merge_ocr_scans.dart';
 import 'package:freshkeep/domain/ocr/ocr_models.dart';
 import 'package:freshkeep/domain/ocr/parse_food_name.dart';
 import 'package:freshkeep/domain/ocr/parse_printed_date.dart';
+import 'package:freshkeep/domain/ocr/parse_quantity_unit.dart';
 import 'package:freshkeep/main.dart';
+import 'package:freshkeep/ocr/crop_scan_image_screen.dart';
 import 'package:freshkeep/ocr/ocr_service.dart';
 import 'package:freshkeep/ocr/pick_scan_image.dart';
 import 'package:freshkeep/ocr/sample_ocr_service.dart';
@@ -316,6 +318,8 @@ void main() {
     // First scan (camera -> front label)
     await tester.tap(find.byKey(const ValueKey('ocr-take-photo')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Use full image'));
+    await tester.pumpAndSettle();
     expect(find.text('Oat Milk Barista'), findsOneWidget);
 
     // User refines the food name manually before taking a second photo
@@ -330,6 +334,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('ocr-pick-photo')));
     await tester.tap(find.byKey(const ValueKey('ocr-pick-photo')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Use full image'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Text recognition failed'), findsOneWidget);
     expect(find.text('Barista Oat Milk'), findsOneWidget);
 
@@ -337,6 +343,8 @@ void main() {
     failNextOcr = false;
     await tester.ensureVisible(find.byKey(const ValueKey('ocr-pick-photo')));
     await tester.tap(find.byKey(const ValueKey('ocr-pick-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use full image'));
     await tester.pumpAndSettle();
     expect(find.text('Barista Oat Milk'), findsOneWidget);
     await tester.ensureVisible(find.text('Selected date: 2026-11-22'));
@@ -377,5 +385,80 @@ void main() {
     expect(find.text('Scan label (experiment)'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('OCR parser upgrades & manual cropping', () {
+    test('parsePrintedDate repairs dot-matrix typos and parses compact dates', () {
+      expect(parsePrintedDate('EXP 2O26-12-I5').printedDate, '2026-12-15');
+      expect(parsePrintedDate('EXP 20261215').printedDate, '2026-12-15');
+      expect(parsePrintedDate('BB 251226').printedDate, '2026-12-25');
+      expect(parsePrintedDate('BEST BEFORE 15 12 2026').printedDate, '2026-12-15');
+    });
+
+    test('parseFoodNameCandidates ranks larger headline & food keywords first', () {
+      final candidates = parseFoodNameCandidates(
+        '100% NATURAL\nCreamy Skyflakes Biscuit\nEnjoy anytime',
+        lines: const [
+          OcrTextLineMeta(text: '100% NATURAL', height: 12),
+          OcrTextLineMeta(text: 'Creamy Skyflakes Biscuit', height: 42),
+          OcrTextLineMeta(text: 'Enjoy anytime', height: 14),
+        ],
+      );
+      expect(candidates.first, 'Creamy Skyflakes Biscuit');
+      expect(candidates.contains('100% NATURAL'), isFalse);
+    });
+
+    test('parseQuantityFromOcr extracts net weight/volume while skipping servings', () {
+      expect(
+        parseQuantityFromOcr('Serving size 30g\nNET WT 500g')?.quantity,
+        500,
+      );
+      expect(parseQuantityFromOcr('NET WT 500g')?.unit, 'g');
+      final liter = parseQuantityFromOcr('1.5 L');
+      expect(liter?.quantity, 1500);
+      expect(liter?.unit, 'mL');
+      final packs = parseQuantityFromOcr('6 pcs');
+      expect(packs?.quantity, 6);
+      expect(packs?.unit, 'pieces');
+    });
+
+    testWidgets('CropScanImageScreen supports Use full image and Crop & scan', (tester) async {
+      final photo = _samplePhoto();
+      Uint8List? result;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  result = await Navigator.of(context).push<Uint8List>(
+                    MaterialPageRoute<Uint8List>(
+                      builder: (_) => CropScanImageScreen(photo: photo),
+                    ),
+                  );
+                },
+                child: const Text('Crop'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Crop'));
+      await tester.pumpAndSettle();
+      expect(find.text('Crop label area'), findsOneWidget);
+
+      await tester.tap(find.text('Use full image'));
+      await tester.pumpAndSettle();
+      expect(result, photo.bytes);
+
+      await tester.tap(find.text('Crop'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('crop-and-scan')));
+      await tester.pumpAndSettle();
+      expect(result, isNotNull);
+      expect(result, isNotEmpty);
+    });
   });
 }
