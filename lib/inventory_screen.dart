@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'data/inventory_database.dart';
 import 'domain/batch.dart';
+import 'domain/category_and_storage_descriptions.dart';
 import 'domain/food_category.dart';
 import 'batch_details_screen.dart';
 import 'widgets/batch_date_label.dart';
@@ -36,6 +37,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   List<InventoryBatch> _batches = [];
   bool _loading = true;
   bool _failed = false;
+  bool _hasDraft = false;
   final _search = TextEditingController();
   String _storage = 'all';
   String _category = 'all';
@@ -260,8 +262,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
       _failed = false;
     });
     try {
+      await widget.database.applyAutoLeftoverCategories();
       final batches = await widget.database.loadBatches();
-      if (mounted) setState(() => _batches = batches);
+      final hasDraft = await widget.database.hasSavedGroceryDraft();
+      if (mounted) {
+        setState(() {
+          _batches = batches;
+          _hasDraft = hasDraft;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
@@ -276,7 +285,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
         builder: (_) => AddGroceriesScreen(database: widget.database),
       ),
     );
-    if (saved == true && mounted) await _load();
+    if (!mounted) return;
+    if (saved == true) {
+      await _load();
+    } else {
+      final hasDraft = await widget.database.hasSavedGroceryDraft();
+      if (mounted) setState(() => _hasDraft = hasDraft);
+    }
   }
 
   Future<void> _openBatch(InventoryBatch batch) async {
@@ -384,26 +399,33 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   quantityLabel(batch.remaining, batch.draft.unit),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(switch (batch.draft.storage) {
-                      'Fridge' => Icons.kitchen_outlined,
-                      'Freezer' => Icons.ac_unit,
-                      _ => Icons.inventory_2_outlined,
-                    }, size: 16),
-                    const SizedBox(width: 6),
-                    Text(batch.draft.storage),
-                  ],
+                Tooltip(
+                  message: storageLocationDescription(batch.draft.storage),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(switch (batch.draft.storage) {
+                        'Fridge' => Icons.kitchen_outlined,
+                        'Freezer' => Icons.ac_unit,
+                        _ => Icons.inventory_2_outlined,
+                      }, size: 16),
+                      const SizedBox(width: 6),
+                      Text(batch.draft.storage),
+                    ],
+                  ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.label_outline, size: 16),
-                    const SizedBox(width: 4),
-                    Text(batch.draft.category),
-                  ],
-                ),
+                for (final cat in batch.draft.categories)
+                  Tooltip(
+                    message: foodCategoryDescription(cat),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.label_outline, size: 16),
+                        const SizedBox(width: 4),
+                        Text(cat),
+                      ],
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -488,12 +510,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading || _failed ? null : _add,
         icon: const Icon(Icons.add),
-        label: const Text('Add groceries'),
+        label: Text(_hasDraft ? 'Add groceries (Draft)' : 'Add groceries'),
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
             children: [
               Text(

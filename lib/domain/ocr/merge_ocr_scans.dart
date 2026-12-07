@@ -1,6 +1,7 @@
 import 'ocr_models.dart';
 import 'parse_food_name.dart';
 import 'parse_printed_date.dart';
+import 'parse_quantity_unit.dart';
 
 /// Merges one or more label scans for a single packaged item into one
 /// editable draft (e.g. front-of-pack name + back/lid printed expiration date).
@@ -15,9 +16,19 @@ OcrDraftResult mergeOcrScans(List<OcrPhotoScan> scans) {
   }
 
   String? suggestedName;
+  final candidateSet = <String, String>{};
+  OcrQuantityGuess? suggestedQuantity;
   final dateResults = <OcrDateParseResult>[];
   for (final scan in scans) {
-    suggestedName ??= parseFoodName(scan.rawText);
+    final candidates = parseFoodNameCandidates(
+      scan.rawText,
+      lines: scan.lines,
+    );
+    for (final candidate in candidates) {
+      candidateSet.putIfAbsent(candidate.toLowerCase(), () => candidate);
+    }
+    suggestedName ??= candidates.isEmpty ? null : candidates.first;
+    suggestedQuantity ??= parseQuantityFromOcr(scan.rawText);
     final parsedDate = parsePrintedDate(scan.rawText);
     if (parsedDate.hasDate || parsedDate.isAmbiguous) {
       dateResults.add(parsedDate);
@@ -77,7 +88,7 @@ OcrDraftResult mergeOcrScans(List<OcrPhotoScan> scans) {
         ambiguousCandidates: candidates.values.toList(),
         isMonthOnly: !hasFullDate && dateResults.every((r) => r.isMonthOnly),
         warning: unambiguous.length > 1
-            ? 'Scanned photos showed different dates. Confirm the printed date or leave it unknown.'
+            ? 'Scanned photos showed different dates. Confirm the right date or leave it unknown.'
             : dateResults.first.warning ??
                   'Printed date requires confirmation before saving.',
       );
@@ -92,6 +103,8 @@ OcrDraftResult mergeOcrScans(List<OcrPhotoScan> scans) {
 
   return OcrDraftResult(
     suggestedName: suggestedName,
+    nameCandidates: candidateSet.values.take(5).toList(),
+    suggestedQuantity: suggestedQuantity,
     dateResult: combinedDate,
     scans: List.unmodifiable(scans),
     warnings: warnings,

@@ -72,7 +72,7 @@ final RegExp _mfgCueRegex = RegExp(
 );
 
 final RegExp _isoRegex = RegExp(
-  r'\b(20\d{2})[/\.\-](\d{1,2})[/\.\-](\d{1,2})\b',
+  r'\b(20\d{2})[/\.\-\s](\d{1,2})[/\.\-\s](\d{1,2})\b',
 );
 
 final RegExp _dayMonthNameRegex = RegExp(
@@ -86,7 +86,15 @@ final RegExp _monthNameDayRegex = RegExp(
 );
 
 final RegExp _numericDmyMdyRegex = RegExp(
-  r'\b(\d{1,2})[/\.\-](\d{1,2})[/\.\-](\d{2,4})\b',
+  r'\b(\d{1,2})[/\.\-\s](\d{1,2})[/\.\-\s](\d{2,4})\b',
+);
+
+final RegExp _compactEightDigitRegex = RegExp(
+  r'\b(20\d{2})(\d{2})(\d{2})\b',
+);
+
+final RegExp _compactSixDigitRegex = RegExp(
+  r'\b(\d{2})(\d{2})(\d{2})\b',
 );
 
 final RegExp _monthYearNumericRegex = RegExp(
@@ -119,7 +127,7 @@ OcrDateParseResult parsePrintedDate(String rawText) {
   var inheritedCue = _LineCue.neutral;
 
   for (final rawLine in lines) {
-    final line = rawLine.trim();
+    final line = _normalizeDateLineTypos(rawLine.trim());
     if (line.isEmpty) continue;
 
     final lineResults = _extractLineDates(line, inheritedCue);
@@ -417,6 +425,52 @@ List<_ExtractedDate> _extractLineDates(String line, _LineCue inheritedCue) {
     );
   }
 
+  for (final match in _compactEightDigitRegex.allMatches(line)) {
+    if (overlaps(match.start, match.end)) continue;
+    final cue = _cueForOffset(line, match.start, inheritedCue);
+    if (cue != _LineCue.expiry) continue;
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    final iso = _validIsoDate(year, month, day);
+    if (iso == null) continue;
+    claim(match.start, match.end);
+    results.add(
+      _ExtractedDate(
+        lineCue: cue,
+        isMonthOnly: false,
+        rawMatch: match.group(0)!,
+        unambiguousIso: iso,
+      ),
+    );
+  }
+
+  for (final match in _compactSixDigitRegex.allMatches(line)) {
+    if (overlaps(match.start, match.end)) continue;
+    final cue = _cueForOffset(line, match.start, inheritedCue);
+    if (cue != _LineCue.expiry) continue;
+    final a = int.parse(match.group(1)!);
+    final b = int.parse(match.group(2)!);
+    final c = int.parse(match.group(3)!);
+    final raw = match.group(0)!;
+    // Try DDMMYY when a > 12 (or YYMMDD when a >= 20 && b <= 12).
+    if (a > 12 && b >= 1 && b <= 12) {
+      final year = _expandYear(c);
+      final iso = year == null ? null : _validIsoDate(year, b, a);
+      if (iso != null) {
+        claim(match.start, match.end);
+        results.add(
+          _ExtractedDate(
+            lineCue: cue,
+            isMonthOnly: false,
+            rawMatch: raw,
+            unambiguousIso: iso,
+          ),
+        );
+      }
+    }
+  }
+
   for (final match in _monthNameYearRegex.allMatches(line)) {
     if (overlaps(match.start, match.end)) continue;
     final month = _monthMap[match.group(1)!.toLowerCase()];
@@ -484,4 +538,19 @@ String? _validIsoDate(int year, int month, int day) {
 String _endOfMonthIso(int year, int month) {
   final lastDay = DateTime(year, month + 1, 0);
   return _validIsoDate(lastDay.year, lastDay.month, lastDay.day)!;
+}
+
+/// Repairs common dot-matrix OCR digit confusions (`O`->`0`, `I`/`l`/`|`->`1`)
+/// only inside tokens that already contain digits or date separators.
+String _normalizeDateLineTypos(String line) {
+  return line
+      .split(' ')
+      .map((token) {
+        if (!RegExp(r'\d').hasMatch(token)) return token;
+        if (!RegExp(r'^[\dOoIl|/.\-]+$').hasMatch(token)) return token;
+        return token
+            .replaceAll(RegExp(r'[Oo]'), '0')
+            .replaceAll(RegExp(r'[Il|]'), '1');
+      })
+      .join(' ');
 }

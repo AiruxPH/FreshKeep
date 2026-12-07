@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data/inventory_database.dart';
 import 'domain/batch.dart';
+import 'domain/category_and_storage_descriptions.dart';
 import 'domain/stock_event.dart';
 import 'edit_batch_dialog.dart';
 import 'guidance_screen.dart';
@@ -96,7 +97,7 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
         BatchDetailsDraft(
           name: current.draft.name,
           storage: current.draft.storage,
-          category: current.draft.category,
+          categories: current.draft.categories,
           printedDate: current.draft.printedDate,
           printedTime: current.draft.printedTime,
         ),
@@ -236,9 +237,9 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
                   Text(
                     'Storage: ${edit.before.storage} → ${edit.after.storage}',
                   ),
-                if (edit.before.category != edit.after.category)
+                if (edit.before.categoriesLabel != edit.after.categoriesLabel)
                   Text(
-                    'Category: ${edit.before.category} → ${edit.after.category}',
+                    'Category: ${edit.before.categoriesLabel} → ${edit.after.categoriesLabel}',
                   ),
                 if (edit.before.printedDate != edit.after.printedDate)
                   Text(
@@ -302,8 +303,34 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '${_batch!.draft.storage} · ${_batch!.draft.category}',
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Tooltip(
+                        message: storageLocationDescription(
+                          _batch!.draft.storage,
+                        ),
+                        child: Chip(
+                          visualDensity: VisualDensity.compact,
+                          avatar: const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 16,
+                          ),
+                          label: Text(_batch!.draft.storage),
+                        ),
+                      ),
+                      for (final cat in _batch!.draft.categories)
+                        Tooltip(
+                          message: foodCategoryDescription(cat),
+                          child: Chip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: const Icon(Icons.label_outline, size: 16),
+                            label: Text(cat),
+                          ),
+                        ),
+                    ],
                   ),
                   if (_batch!.depleted)
                     const Padding(

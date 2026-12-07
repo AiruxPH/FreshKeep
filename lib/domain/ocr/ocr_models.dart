@@ -1,4 +1,13 @@
 import '../food_photo.dart';
+import 'parse_quantity_unit.dart';
+
+/// Metadata for a recognized OCR text line, including bounding-box height.
+class OcrTextLineMeta {
+  const OcrTextLineMeta({required this.text, required this.height});
+
+  final String text;
+  final double height;
+}
 
 /// A candidate printed expiration date extracted from OCR text that requires
 /// explicit user confirmation before pre-filling a batch date.
@@ -48,6 +57,7 @@ class OcrPhotoScan {
     required this.elapsedMs,
     required this.isSample,
     this.photo,
+    this.lines = const [],
   });
 
   final String id;
@@ -56,18 +66,23 @@ class OcrPhotoScan {
   final int elapsedMs;
   final bool isSample;
   final FoodPhoto? photo;
+  final List<OcrTextLineMeta> lines;
 }
 
 /// Combined editable suggestion produced from one or more label scans.
 class OcrDraftResult {
   const OcrDraftResult({
     this.suggestedName,
+    this.nameCandidates = const [],
+    this.suggestedQuantity,
     required this.dateResult,
     required this.scans,
     this.warnings = const [],
   });
 
   final String? suggestedName;
+  final List<String> nameCandidates;
+  final OcrQuantityGuess? suggestedQuantity;
   final OcrDateParseResult dateResult;
   final List<OcrPhotoScan> scans;
   final List<String> warnings;
@@ -79,6 +94,8 @@ class OcrGroceryDraft {
   const OcrGroceryDraft({
     required this.name,
     this.printedDate,
+    this.quantity,
+    this.unit,
     this.photo,
     this.fromSampleMode = false,
     this.rawOcrSummary,
@@ -86,6 +103,8 @@ class OcrGroceryDraft {
 
   final String name;
   final String? printedDate;
+  final double? quantity;
+  final String? unit;
   final FoodPhoto? photo;
   final bool fromSampleMode;
   final String? rawOcrSummary;

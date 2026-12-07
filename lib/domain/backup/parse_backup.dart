@@ -108,13 +108,30 @@ BackupBatchRecord _parseBatch(Map<String, dynamic> map) {
     startingQty: _requireNum(map, 'startingQty'),
     unit: _requireString(map, 'unit'),
     storage: _requireString(map, 'storage'),
-    category: _optionalString(map, 'category') ?? FoodCategory.defaultCategory,
+    categories: _parseCategoryList(
+      map['categories'],
+      fallback: _optionalString(map, 'category'),
+    ),
     printedDate: _optionalString(map, 'printedDate'),
     printedTime: _optionalString(map, 'printedTime'),
     guidance: guidance,
+    autoLeftoverDismissed: (map['autoLeftoverDismissed'] as bool?) ?? false,
     createdAt: _requireString(map, 'createdAt'),
     photoBase64: _optionalString(map, 'photoBase64'),
   );
+}
+
+List<String> _parseCategoryList(Object? rawList, {String? fallback}) {
+  try {
+    if (rawList is List) {
+      return FoodCategory.normalizeList(rawList.map((e) => e.toString()));
+    }
+    return FoodCategory.decodeStorage(fallback);
+  } on ArgumentError catch (error) {
+    throw BackupValidationException(
+      'Invalid category in backup: ${error.message}',
+    );
+  }
 }
 
 BackupEventRecord _parseEvent(Map<String, dynamic> map) => BackupEventRecord(
@@ -135,10 +152,14 @@ BackupBatchEditRecord _parseEdit(Map<String, dynamic> map) =>
       newName: _requireString(map, 'newName'),
       oldStorage: _requireString(map, 'oldStorage'),
       newStorage: _requireString(map, 'newStorage'),
-      oldCategory:
-          _optionalString(map, 'oldCategory') ?? FoodCategory.defaultCategory,
-      newCategory:
-          _optionalString(map, 'newCategory') ?? FoodCategory.defaultCategory,
+      oldCategories: _parseCategoryList(
+        map['oldCategories'],
+        fallback: _optionalString(map, 'oldCategory'),
+      ),
+      newCategories: _parseCategoryList(
+        map['newCategories'],
+        fallback: _optionalString(map, 'newCategory'),
+      ),
       oldDate: _optionalString(map, 'oldDate'),
       newDate: _optionalString(map, 'newDate'),
       createdAt: _requireString(map, 'createdAt'),

@@ -513,7 +513,7 @@ void main() {
     });
 
     testWidgets('CategoryRecommendationBanner renders cleanly at 2x text scale on narrow phone width', (tester) async {
-      String? applied;
+      List<String>? applied;
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
@@ -526,7 +526,7 @@ void main() {
                 width: 280,
                 child: CategoryRecommendationBanner(
                   foodName: 'Soy sauce',
-                  selectedCategory: 'Beverages',
+                  selectedCategories: const ['Beverages'],
                   enabled: true,
                   onApply: (v) => applied = v,
                 ),
@@ -540,7 +540,7 @@ void main() {
       expect(find.text('Use Condiments & Sauces'), findsOneWidget);
       await tester.tap(find.text('Use Condiments & Sauces'));
       await tester.pumpAndSettle();
-      expect(applied, 'Condiments & Sauces');
+      expect(applied, ['Beverages', 'Condiments & Sauces']);
     });
   });
 }

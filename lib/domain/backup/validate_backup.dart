@@ -35,7 +35,7 @@ void validateBackup(FreshKeepBackup backup) {
         quantity: batch.startingQty,
         unit: batch.unit,
         storage: batch.storage,
-        category: batch.category,
+        categories: batch.categories,
         printedDate: batch.printedDate,
         printedTime: batch.printedTime,
         guidance: batch.guidance,

@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'data/inventory_database.dart';
 import 'domain/batch.dart';
-import 'domain/food_category.dart';
+import 'domain/category_and_storage_descriptions.dart';
 import 'domain/food_photo.dart';
 import 'domain/guidance/find_guidance_rule.dart';
 import 'domain/guidance/guidance_selection.dart';
+import 'domain/item_context_advisory.dart';
 import 'domain/stock_event.dart';
+import 'widgets/category_chips_selector.dart';
 import 'widgets/category_recommendation_banner.dart';
 import 'widgets/food_photo.dart';
+import 'widgets/item_context_banner.dart';
+import 'widgets/storage_tooltip_helper.dart';
 
 class EditBatchDialog extends StatefulWidget {
   const EditBatchDialog({
@@ -30,7 +34,7 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _name;
   late String _storage;
-  late String _category;
+  late List<String> _categories;
   DateTime? _date;
   TimeOfDay? _time;
   FoodPhoto? _photo;
@@ -45,7 +49,7 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
     super.initState();
     _name = TextEditingController(text: widget.batch.draft.name);
     _storage = widget.batch.draft.storage;
-    _category = widget.batch.draft.category;
+    _categories = List<String>.of(widget.batch.draft.categories);
     _photo = widget.batch.draft.photo;
     _guidance = widget.batch.draft.guidance;
     _date = widget.batch.draft.printedDate == null
@@ -92,7 +96,7 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
         BatchDetailsDraft(
           name: _name.text,
           storage: _storage,
-          category: _category,
+          categories: _categories,
           printedDate: _date == null ? null : BatchDraft.dateOnly(_date!),
           printedTime: _date == null || _time == null
               ? null
@@ -125,6 +129,7 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: _form,
             child: Column(
@@ -158,47 +163,65 @@ class _EditBatchDialogState extends State<EditBatchDialog> {
                       : null,
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('edit-cat-$_category'),
-                  initialValue: _category,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: FoodCategory.all
-                      .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                      .toList(),
-                  onChanged: _saving
-                      ? null
-                      : (v) => setState(() => _category = v!),
+                CategoryChipsSelector(
+                  selectedCategories: _categories,
+                  enabled: !_saving,
+                  onChanged: (next) => setState(() => _categories = next),
                 ),
                 CategoryRecommendationBanner(
                   foodName: _name.text,
-                  selectedCategory: _category,
+                  selectedCategories: _categories,
                   enabled: !_saving,
-                  onApply: (suggested) => setState(() => _category = suggested),
+                  onApply: (suggested) =>
+                      setState(() => _categories = suggested),
                 ),
+                if (evaluateItemContext(_name.text, _categories)
+                    case final advisory?)
+                  ItemContextBanner(advisory: advisory),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _storage,
-                  decoration: const InputDecoration(labelText: 'Storage'),
-                  items: BatchDraft.locations
-                      .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                      .toList(),
-                  onChanged: _saving
-                      ? null
-                      : (v) => setState(() {
-                          final next = v!;
-                          _storage = next;
-                          if (_guidance != null) {
-                            final rule = findGuidanceRule(_guidance!.ruleId);
-                            if (rule != null && rule.storage != next) {
-                              final oldStorage = rule.storage;
-                              _guidance = null;
-                              _updateGuidance = true;
-                              _guidanceNotice =
-                                  'Storage changed: previous guidance was cleared because it only applies to $oldStorage.';
-                            }
-                          }
-                        }),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _storage,
+                        decoration: const InputDecoration(labelText: 'Storage'),
+                        items: BatchDraft.locations
+                            .map(
+                              (v) => DropdownMenuItem(
+                                value: v,
+                                child: Tooltip(
+                                  message: storageLocationDescription(v),
+                                  child: Text(v),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: _saving
+                            ? null
+                            : (v) => setState(() {
+                                final next = v!;
+                                _storage = next;
+                                if (_guidance != null) {
+                                  final rule = findGuidanceRule(
+                                    _guidance!.ruleId,
+                                  );
+                                  if (rule != null && rule.storage != next) {
+                                    final oldStorage = rule.storage;
+                                    _guidance = null;
+                                    _updateGuidance = true;
+                                    _guidanceNotice =
+                                        'Storage changed: previous guidance was cleared because it only applies to $oldStorage.';
+                                  }
+                                }
+                              }),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Explain storage locations',
+                      onPressed: () => showStorageGuideDialog(context),
+                      icon: const Icon(Icons.help_outline, size: 20),
+                    ),
+                  ],
                 ),
                 if (_guidanceNotice != null)
                   Padding(

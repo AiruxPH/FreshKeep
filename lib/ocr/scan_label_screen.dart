@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -6,13 +8,16 @@ import '../data/inventory_database.dart';
 import '../domain/food_photo.dart';
 import '../domain/ocr/merge_ocr_scans.dart';
 import '../domain/ocr/ocr_models.dart';
+import '../domain/quantity/format_quantity.dart';
 import '../widgets/ocr/ocr_date_review_card.dart';
 import '../widgets/ocr/ocr_scans_list.dart';
 import '../widgets/ocr/ocr_status_banner.dart';
 import '../widgets/toast/show_freshkeep_toast.dart';
+import 'crop_scan_image_screen.dart';
 import 'ocr_service.dart';
 import 'pick_scan_image.dart';
 import 'sample_ocr_service.dart';
+import 'write_temp_scan_image.dart';
 
 /// Separate on-device ML Kit text recognition experiment for single packaged
 /// grocery items. Always produces an editable draft and never saves directly.
@@ -23,12 +28,14 @@ class ScanLabelScreen extends StatefulWidget {
     this.pickImage = pickScanImageFromSource,
     this.database,
     this.returnDraftOnly = false,
+    this.enableManualCrop = true,
   });
 
   final OcrService? ocrService;
   final PickScanImage pickImage;
   final InventoryDatabase? database;
   final bool returnDraftOnly;
+  final bool enableManualCrop;
 
   @override
   State<ScanLabelScreen> createState() => _ScanLabelScreenState();
@@ -104,9 +111,28 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
     try {
       picked = await widget.pickImage(source);
       if (!mounted || picked == null) return;
-      if (picked.filePath == null || picked.filePath!.trim().isEmpty) {
-        if (picked.photo != null) {
-          _fallbackPhoto ??= picked.photo;
+      var activePhoto = picked.photo;
+      var scanPath = picked.filePath;
+      String? tempCroppedPath;
+      if (widget.enableManualCrop && activePhoto != null) {
+        final croppedBytes = await Navigator.of(context).push<Uint8List>(
+          MaterialPageRoute<Uint8List>(
+            fullscreenDialog: true,
+            builder: (_) => CropScanImageScreen(photo: activePhoto!),
+          ),
+        );
+        if (!mounted) return;
+        if (croppedBytes != null &&
+            croppedBytes.isNotEmpty &&
+            !identical(croppedBytes, activePhoto.bytes)) {
+          activePhoto = FoodPhoto(croppedBytes);
+          tempCroppedPath = await writeTempScanImage(croppedBytes);
+          scanPath = tempCroppedPath;
+        }
+      }
+      if (scanPath == null || scanPath.trim().isEmpty) {
+        if (activePhoto != null) {
+          _fallbackPhoto ??= activePhoto;
         }
         setState(() {
           _error =
@@ -114,21 +140,28 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
         });
         return;
       }
-      final recognized = await _service.recognizeImagePath(picked.filePath!);
-      if (!mounted) return;
-      setState(() {
-        _scans.add(
-          OcrPhotoScan(
-            id: 'scan-${_nextScanId++}',
-            sourceLabel: picked!.sourceLabel,
-            rawText: recognized.rawText,
-            elapsedMs: recognized.elapsedMs,
-            isSample: recognized.isSample,
-            photo: picked.photo,
-          ),
-        );
-        _recomputeDraft();
-      });
+      try {
+        final recognized = await _service.recognizeImagePath(scanPath);
+        if (!mounted) return;
+        setState(() {
+          _scans.add(
+            OcrPhotoScan(
+              id: 'scan-${_nextScanId++}',
+              sourceLabel: picked!.sourceLabel,
+              rawText: recognized.rawText,
+              elapsedMs: recognized.elapsedMs,
+              isSample: recognized.isSample,
+              photo: activePhoto,
+              lines: recognized.lines,
+            ),
+          );
+          _recomputeDraft();
+        });
+      } finally {
+        if (tempCroppedPath != null) {
+          await deleteTempScanImage(tempCroppedPath);
+        }
+      }
     } catch (error) {
       if (!mounted) return;
       if (picked?.photo != null) {
@@ -185,9 +218,12 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
     final summary = _scans.isEmpty
         ? null
         : _scans.map((s) => '${s.sourceLabel}: ${s.rawText}').join('\n---\n');
+    final qty = _merged.suggestedQuantity;
     final draft = OcrGroceryDraft(
       name: name,
       printedDate: _selectedDate,
+      quantity: qty?.quantity,
+      unit: qty?.unit,
       photo: _attachPhoto ? _firstPhoto : null,
       fromSampleMode: _scans.any((s) => s.isSample),
       rawOcrSummary: summary,
@@ -360,6 +396,33 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
                           if (_error != null) setState(() => _error = null);
                         },
                       ),
+                      if (_merged.nameCandidates.length > 1) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final candidate in _merged.nameCandidates)
+                              ActionChip(
+                                label: Text(candidate),
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() {
+                                        _nameController.text = candidate;
+                                        _nameEditedManually = true;
+                                        _error = null;
+                                      }),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (_merged.suggestedQuantity case final qty?) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Detected net quantity: ${formatQuantityLabel(qty.quantity, qty.unit)}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                       if (photo != null) ...[
                         const SizedBox(height: 8),
                         SwitchListTile(

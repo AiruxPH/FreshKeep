@@ -1,261 +1,9 @@
-class _CategoryRule {
-  const _CategoryRule(this.category, this.keywords);
-  final String category;
-  final List<String> keywords;
-}
+import 'suggest_food_categories.dart';
 
-const List<_CategoryRule> _categoryRules = [
-  _CategoryRule('Leftovers & Prepared', [
-    'leftover',
-    'leftovers',
-    'cooked',
-    'fried rice',
-    'adobo',
-    'sinigang',
-    'ulam',
-    'viand',
-    'bento',
-    'meal',
-    'meals',
-    'pizza',
-    'burger',
-    'burgers',
-    'sandwich',
-    'sandwiches',
-    'curry',
-    'stew',
-  ]),
-  _CategoryRule('Condiments & Sauces', [
-    'soy sauce',
-    'vinegar',
-    'ketchup',
-    'mayo',
-    'mayonnaise',
-    'mustard',
-    'fish sauce',
-    'patis',
-    'bagoong',
-    'oyster sauce',
-    'hot sauce',
-    'cooking oil',
-    'olive oil',
-    'sesame oil',
-    'oil',
-    'dressing',
-    'jam',
-    'jelly',
-    'honey',
-    'peanut butter',
-    'syrup',
-    'gravy',
-    'sauce',
-    'sauces',
-    'seasoning',
-    'spice',
-    'spices',
-  ]),
-  _CategoryRule('Canned & Dry', [
-    'corned beef',
-    'canned',
-    'instant',
-    'ramen',
-    'beans',
-    'lentil',
-    'lentils',
-    'peanut',
-    'peanuts',
-    'almond',
-    'almonds',
-    'cashew',
-    'cashews',
-    'nut',
-    'nuts',
-    'sugar',
-    'salt',
-    'chips',
-    'chip',
-    'snack',
-  ]),
-  _CategoryRule('Beverages', [
-    'water',
-    'juice',
-    'juices',
-    'coffee',
-    'tea',
-    'soda',
-    'cola',
-    'softdrink',
-    'beer',
-    'wine',
-    'smoothie',
-    'smoothies',
-    'shake',
-    'shakes',
-    'soy milk',
-    'oat milk',
-    'almond milk',
-    'milo',
-    'yakult',
-    'drink',
-    'drinks',
-  ]),
-  _CategoryRule('Dairy & Eggs', [
-    'egg',
-    'eggs',
-    'milk',
-    'cheese',
-    'cheddar',
-    'mozzarella',
-    'butter',
-    'yogurt',
-    'yoghurt',
-    'cream',
-    'margarine',
-  ]),
-  _CategoryRule('Meat & Seafood', [
-    'chicken',
-    'pork',
-    'beef',
-    'fish',
-    'tuna',
-    'salmon',
-    'shrimp',
-    'shrimps',
-    'prawn',
-    'prawns',
-    'squid',
-    'crab',
-    'crabs',
-    'bacon',
-    'ham',
-    'sausage',
-    'sausages',
-    'hotdog',
-    'hotdogs',
-    'tocino',
-    'longganisa',
-    'sardines',
-    'bangus',
-    'tilapia',
-    'meat',
-    'steak',
-    'steaks',
-    'turkey',
-    'duck',
-  ]),
-  _CategoryRule('Produce', [
-    'mango',
-    'mangoes',
-    'banana',
-    'bananas',
-    'apple',
-    'apples',
-    'orange',
-    'oranges',
-    'calamansi',
-    'lemon',
-    'lemons',
-    'lime',
-    'limes',
-    'grape',
-    'grapes',
-    'tomato',
-    'tomatoes',
-    'potato',
-    'potatoes',
-    'onion',
-    'onions',
-    'garlic',
-    'ginger',
-    'carrot',
-    'carrots',
-    'cabbage',
-    'lettuce',
-    'spinach',
-    'kangkong',
-    'malunggay',
-    'pechay',
-    'broccoli',
-    'cucumber',
-    'cucumbers',
-    'eggplant',
-    'eggplants',
-    'okra',
-    'squash',
-    'avocado',
-    'avocados',
-    'papaya',
-    'papayas',
-    'pineapple',
-    'pineapples',
-    'watermelon',
-    'strawberry',
-    'strawberries',
-    'vegetable',
-    'vegetables',
-    'fruit',
-    'fruits',
-    'chili',
-    'chilies',
-    'pepper',
-    'peppers',
-    'herb',
-    'herbs',
-  ]),
-  _CategoryRule('Grains & Bakery', [
-    'rice',
-    'bread',
-    'loaf',
-    'pandesal',
-    'pasta',
-    'spaghetti',
-    'macaroni',
-    'noodle',
-    'noodles',
-    'pancit',
-    'oats',
-    'oatmeal',
-    'flour',
-    'cereal',
-    'tortilla',
-    'bun',
-    'buns',
-    'bagel',
-    'bagels',
-    'cracker',
-    'crackers',
-    'biscuit',
-    'biscuits',
-    'cookie',
-    'cookies',
-    'cake',
-    'cakes',
-    'pastry',
-    'pastries',
-  ]),
-];
-
-/// Suggests an offline food category for [foodName] using prioritized
+/// Suggests an offline primary category for [foodName] using prioritized
 /// word-boundary/phrase matching, or returns `null` when unrecognized.
-String? suggestFoodCategory(String foodName) {
-  final normalized = foodName
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9\s]+'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-  if (normalized.isEmpty) return null;
-
-  for (final rule in _categoryRules) {
-    for (final keyword in rule.keywords) {
-      final pattern = RegExp('(^|\\s)${RegExp.escape(keyword)}(\\s|\$)');
-      if (pattern.hasMatch(normalized)) {
-        return rule.category;
-      }
-    }
-  }
-  return null;
-}
+String? suggestFoodCategory(String foodName) =>
+    primarySuggestedCategory(foodName);
 
 /// Returns a helpful mismatch warning when [foodName] maps strongly to a
 /// different category than [selectedCategory], or `null` when aligned/unknown.
@@ -263,4 +11,19 @@ String? categoryMismatchWarning(String foodName, String selectedCategory) {
   final suggested = suggestFoodCategory(foodName);
   if (suggested == null || suggested == selectedCategory) return null;
   return 'Suggested category for "${foodName.trim()}" is $suggested (currently $selectedCategory).';
+}
+
+/// Returns a mismatch warning when [foodName] maps to categories that are not
+/// included in [selectedCategories], or `null` when aligned/unknown.
+String? categoriesMismatchWarning(
+  String foodName,
+  List<String> selectedCategories,
+) {
+  final suggested = suggestFoodCategories(foodName);
+  if (suggested.isEmpty) return null;
+  final missing = suggested
+      .where((category) => !selectedCategories.contains(category))
+      .toList();
+  if (missing.isEmpty) return null;
+  return 'Suggested for "${foodName.trim()}": ${missing.join(', ')}.';
 }

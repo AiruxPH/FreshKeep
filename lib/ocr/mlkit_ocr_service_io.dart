@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
+import '../domain/ocr/ocr_models.dart';
 import 'ocr_service.dart';
 import 'sample_ocr_service.dart';
 
@@ -31,11 +32,20 @@ class MlKitOcrService implements OcrService {
     final inputImage = InputImage.fromFilePath(filePath);
     final recognized = await _recognizer!.processImage(inputImage);
     stopwatch.stop();
+    final lineMeta = <OcrTextLineMeta>[
+      for (final block in recognized.blocks)
+        for (final line in block.lines)
+          OcrTextLineMeta(
+            text: line.text,
+            height: line.boundingBox.height,
+          ),
+    ];
     return OcrRecognitionOutput(
       rawText: recognized.text,
       elapsedMs: stopwatch.elapsedMilliseconds,
       isSample: false,
       engineLabel: engineLabel,
+      lines: lineMeta,
     );
   }
 

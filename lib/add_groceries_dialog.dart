@@ -1,19 +1,28 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'data/inventory_database.dart';
 import 'domain/batch.dart';
+import 'domain/category_and_storage_descriptions.dart';
+import 'domain/draft/grocery_draft_models.dart';
 import 'domain/food_category.dart';
 import 'domain/food_photo.dart';
+import 'domain/item_context_advisory.dart';
 import 'domain/ocr/ocr_models.dart';
+import 'domain/quantity/format_quantity.dart';
 import 'domain/quantity/validate_quantity.dart';
-import 'domain/suggest_food_category.dart';
+import 'domain/suggest_food_categories.dart';
 import 'ocr/ocr_service.dart';
 import 'ocr/pick_scan_image.dart';
 import 'ocr/scan_label_screen.dart';
+import 'widgets/category_chips_selector.dart';
 import 'widgets/category_recommendation_banner.dart';
+import 'widgets/draft/draft_exit_dialog.dart';
 import 'widgets/food_photo.dart';
+import 'widgets/item_context_banner.dart';
+import 'widgets/storage_tooltip_helper.dart';
 
 class AddGroceriesScreen extends StatefulWidget {
   const AddGroceriesScreen({
@@ -42,12 +51,27 @@ class _DraftRow {
   final focus = FocusNode();
   String unit = 'pieces';
   String storage = 'Pantry';
-  String category = FoodCategory.defaultCategory;
+  List<String> categories = const [FoodCategory.defaultCategory];
   bool categoryManuallySet = false;
   bool storageExpanded = false;
   DateTime? date;
   TimeOfDay? time;
   FoodPhoto? photo;
+
+  SavedGroceryDraftRow toSavedDraftRow() => SavedGroceryDraftRow(
+    name: name.text,
+    quantityText: quantity.text,
+    unit: unit,
+    storage: storage,
+    categories: categories,
+    categoryManuallySet: categoryManuallySet,
+    printedDate: date == null ? null : BatchDraft.dateOnly(date!),
+    printedTime: date == null || time == null
+        ? null
+        : BatchDraft.timeOnly(time!.hour, time!.minute),
+    hasPhoto: photo != null,
+    photo: photo,
+  );
 
   BatchDraft toBatch() => BatchDraft(
     photo: photo,
@@ -55,7 +79,7 @@ class _DraftRow {
     quantity: parseQuantityInput(quantity.text, unit)!,
     unit: unit,
     storage: storage,
-    category: category,
+    categories: categories,
     printedDate: date == null ? null : BatchDraft.dateOnly(date!),
     printedTime: date == null || time == null
         ? null
@@ -68,7 +92,8 @@ class _DraftRow {
   }
 }
 
-class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
+class _AddGroceriesScreenState extends State<AddGroceriesScreen>
+    with WidgetsBindingObserver {
   final _form = GlobalKey<FormState>();
   final _rows = <_DraftRow>[];
   // Retire removed controllers only after their fields leave the tree.
@@ -76,21 +101,34 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
   List<String> _names = [];
   bool _saving = false;
   bool _ocrDrafted = false;
+  bool _draftSavedBadge = false;
+  bool _dirtySinceDraftSave = false;
+  bool _photosDirty = false;
+  bool _promptingExit = false;
+  Timer? _autoSaveTimer;
   String? _error;
   bool _namesFailed = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.initialDrafts.isEmpty) {
       _rows.add(_DraftRow());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkSavedDraft());
     } else {
       _ocrDrafted = true;
       for (final draft in widget.initialDrafts) {
         final row = _DraftRow();
         row.name.text = draft.name;
-        row.category =
-            suggestFoodCategory(draft.name) ?? FoodCategory.defaultCategory;
+        if (draft.quantity != null && draft.unit != null) {
+          row.quantity.text = formatQuantityValue(draft.quantity!);
+          row.unit = draft.unit!;
+        }
+        final suggested = suggestFoodCategories(draft.name);
+        row.categories = suggested.isEmpty
+            ? const [FoodCategory.defaultCategory]
+            : suggested;
         row.date = draft.printedDate == null
             ? null
             : DateTime.tryParse(draft.printedDate!);
@@ -102,6 +140,133 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
     _loadNames();
     if (widget.pickPhoto == pickFoodPhoto && widget.takePhoto == takeFoodPhoto) {
       _recoverLost();
+    }
+    _autoSaveTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _autoSaveDraftIfNeeded(),
+    );
+  }
+
+  void _markDirty({bool photoChanged = false}) {
+    _dirtySinceDraftSave = true;
+    if (photoChanged) _photosDirty = true;
+    if (_draftSavedBadge) {
+      _draftSavedBadge = false;
+    }
+  }
+
+  SavedGroceryDraft _buildSavedDraft() => SavedGroceryDraft(
+    updatedAt: DateTime.now().toUtc(),
+    rows: [for (final row in _rows) row.toSavedDraftRow()],
+  );
+
+  bool get _hasUnsavedContent => _buildSavedDraft().isMeaningful;
+
+  Future<void> _checkSavedDraft() async {
+    try {
+      final saved = await widget.database.loadSavedGroceryDraft();
+      if (!mounted || saved == null || !saved.isMeaningful) return;
+      final resume = await showResumeDraftDialog(context, saved);
+      if (!mounted) return;
+      if (resume) {
+        setState(() {
+          for (final old in _rows) {
+            _retired.add(old);
+          }
+          _rows.clear();
+          for (final item in saved.rows) {
+            final row = _DraftRow();
+            row.name.text = item.name;
+            row.quantity.text = item.quantityText;
+            row.unit = item.unit;
+            row.storage = item.storage;
+            row.categories = item.categories;
+            row.categoryManuallySet = item.categoryManuallySet;
+            row.date = item.printedDate == null
+                ? null
+                : DateTime.tryParse(item.printedDate!);
+            if (item.printedTime != null) {
+              final parts = item.printedTime!.split(':');
+              if (parts.length == 2) {
+                final h = int.tryParse(parts[0]);
+                final m = int.tryParse(parts[1]);
+                if (h != null && m != null) {
+                  row.time = TimeOfDay(hour: h, minute: m);
+                }
+              }
+            }
+            row.photo = item.photo;
+            row.storageExpanded =
+                row.date != null ||
+                row.storage != 'Pantry' ||
+                row.categories.length > 1 ||
+                row.categories.first != FoodCategory.defaultCategory;
+            _rows.add(row);
+          }
+          _draftSavedBadge = true;
+          _dirtySinceDraftSave = false;
+          _photosDirty = false;
+        });
+      } else {
+        await widget.database.clearSavedGroceryDraft();
+      }
+    } catch (_) {
+      // Ignore draft load errors so manual entry remains available.
+    }
+  }
+
+  Future<void> _autoSaveDraftIfNeeded({bool force = false}) async {
+    if (_saving) return;
+    if (!force && !_dirtySinceDraftSave) return;
+    final draft = _buildSavedDraft();
+    if (!draft.isMeaningful) return;
+    try {
+      await widget.database.saveGroceryDraft(
+        draft,
+        savePhotos: _photosDirty || force,
+      );
+      _dirtySinceDraftSave = false;
+      _photosDirty = false;
+      if (mounted) {
+        setState(() => _draftSavedBadge = true);
+      }
+    } catch (_) {
+      // Non-fatal; next interval or manual exit can retry.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_autoSaveDraftIfNeeded(force: true));
+    }
+  }
+
+  Future<void> _handleExitRequest() async {
+    if (_saving || _promptingExit) return;
+    if (!_hasUnsavedContent) {
+      await widget.database.clearSavedGroceryDraft();
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    _promptingExit = true;
+    try {
+      final action = await showDraftExitDialog(context);
+      if (!mounted) return;
+      switch (action) {
+        case DraftExitAction.saveDraft:
+          await _autoSaveDraftIfNeeded(force: true);
+          if (mounted) Navigator.pop(context);
+        case DraftExitAction.discard:
+          await widget.database.clearSavedGroceryDraft();
+          if (mounted) Navigator.pop(context);
+        case DraftExitAction.keepEditing:
+          break;
+      }
+    } finally {
+      _promptingExit = false;
     }
   }
 
@@ -131,6 +296,8 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
 
   @override
   void dispose() {
+    _autoSaveTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     for (final row in [..._rows, ..._retired]) {
       row.dispose();
     }
@@ -153,6 +320,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
     try {
       final drafts = _rows.map((row) => row.toBatch()).toList();
       await widget.database.addBatches(drafts);
+      await widget.database.clearSavedGroceryDraft();
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
@@ -168,9 +336,12 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
     textEditingController: row.name,
     focusNode: row.focus,
     onSelected: (selection) => setState(() {
+      _markDirty();
       if (!row.categoryManuallySet) {
-        row.category =
-            suggestFoodCategory(selection) ?? FoodCategory.defaultCategory;
+        final suggested = suggestFoodCategories(selection);
+        row.categories = suggested.isEmpty
+            ? const [FoodCategory.defaultCategory]
+            : suggested;
       }
     }),
     optionsBuilder: (value) => _saving || value.text.trim().isEmpty
@@ -204,9 +375,12 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
           ? 'Use at most 100 characters.'
           : null,
       onChanged: (value) => setState(() {
+        _markDirty();
         if (!row.categoryManuallySet) {
-          row.category =
-              suggestFoodCategory(value) ?? FoodCategory.defaultCategory;
+          final suggested = suggestFoodCategories(value);
+          row.categories = suggested.isEmpty
+              ? const [FoodCategory.defaultCategory]
+              : suggested;
         }
       }),
       onFieldSubmitted: (_) => submit(),
@@ -258,6 +432,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                     : () => setState(() {
                         _rows.remove(row);
                         _retired.add(row);
+                        _markDirty(photoChanged: true);
                       }),
                 icon: const Icon(Icons.remove_circle_outline),
               ),
@@ -269,7 +444,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
             enabled: !_saving,
             pick: widget.pickPhoto,
             capture: widget.takePhoto,
-            onChanged: (photo) => setState(() => row.photo = photo),
+            onChanged: (photo) => setState(() {
+              row.photo = photo;
+              _markDirty(photoChanged: true);
+            }),
           ),
           const SizedBox(height: 12),
           LayoutBuilder(
@@ -278,6 +456,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
               final quantity = TextFormField(
                 controller: row.quantity,
                 enabled: !_saving,
+                onChanged: (_) => _markDirty(),
                 keyboardType: allowsDecimal
                     ? const TextInputType.numberWithOptions(decimal: true)
                     : TextInputType.number,
@@ -310,7 +489,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                     .toList(),
                 onChanged: _saving
                     ? null
-                    : (value) => setState(() => row.unit = value!),
+                    : (value) => setState(() {
+                        row.unit = value!;
+                        _markDirty();
+                      }),
               );
               if (constraints.maxWidth < 280 ||
                   MediaQuery.textScalerOf(context).scale(1) > 1.5) {
@@ -338,49 +520,63 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                 setState(() => row.storageExpanded = expanded),
             title: const Text('Storage & date'),
             subtitle: Text(
-              '${row.category} · ${row.storage} · ${row.date == null ? 'Date unknown' : row.date != null && row.time != null ? '${BatchDraft.dateOnly(row.date!)} ${BatchDraft.timeOnly(row.time!.hour, row.time!.minute)}' : BatchDraft.dateOnly(row.date!)}',
+              '${row.categories.join(', ')} · ${row.storage} · ${row.date == null ? 'Date unknown' : row.date != null && row.time != null ? '${BatchDraft.dateOnly(row.date!)} ${BatchDraft.timeOnly(row.time!.hour, row.time!.minute)}' : BatchDraft.dateOnly(row.date!)}',
             ),
             children: [
-              DropdownButtonFormField<String>(
-                key: ValueKey('cat-${row.key}-${row.category}'),
-                initialValue: row.category,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: FoodCategory.all
-                    .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
-                    )
-                    .toList(),
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() {
-                        row.category = value!;
-                        row.categoryManuallySet = true;
-                      }),
+              CategoryChipsSelector(
+                selectedCategories: row.categories,
+                enabled: !_saving,
+                onChanged: (next) => setState(() {
+                  row.categories = next;
+                  row.categoryManuallySet = true;
+                  _markDirty();
+                }),
               ),
               CategoryRecommendationBanner(
                 foodName: row.name.text,
-                selectedCategory: row.category,
+                selectedCategories: row.categories,
                 enabled: !_saving,
                 onApply: (suggested) => setState(() {
-                  row.category = suggested;
+                  row.categories = suggested;
                   row.categoryManuallySet = false;
+                  _markDirty();
                 }),
               ),
+              if (evaluateItemContext(row.name.text, row.categories)
+                  case final advisory?)
+                ItemContextBanner(advisory: advisory),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: row.storage,
-                decoration: const InputDecoration(labelText: 'Storage'),
-                items: BatchDraft.locations
-                    .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
-                    )
-                    .toList(),
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => row.storage = value!),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: row.storage,
+                      decoration: const InputDecoration(labelText: 'Storage'),
+                      items: BatchDraft.locations
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Tooltip(
+                                message: storageLocationDescription(value),
+                                child: Text(value),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() {
+                              row.storage = value!;
+                              _markDirty();
+                            }),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Explain storage locations',
+                    onPressed: () => showStorageGuideDialog(context),
+                    icon: const Icon(Icons.help_outline, size: 20),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -394,7 +590,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                           lastDate: DateTime(2100, 12, 31),
                         );
                         if (date != null && mounted) {
-                          setState(() => row.date = date);
+                          setState(() {
+                            row.date = date;
+                            _markDirty();
+                          });
                         }
                       },
                 icon: const Icon(Icons.calendar_today_outlined),
@@ -415,7 +614,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                             initialTime: row.time ?? TimeOfDay.now(),
                           );
                           if (picked != null && mounted) {
-                            setState(() => row.time = picked);
+                            setState(() {
+                              row.time = picked;
+                              _markDirty();
+                            });
                           }
                         },
                   icon: const Icon(Icons.access_time_outlined),
@@ -429,7 +631,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                   TextButton(
                     onPressed: _saving
                         ? null
-                        : () => setState(() => row.time = null),
+                        : () => setState(() {
+                              row.time = null;
+                              _markDirty();
+                            }),
                     child: const Text('Clear time'),
                   ),
               ],
@@ -440,6 +645,7 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                       : () => setState(() {
                             row.date = null;
                             row.time = null;
+                            _markDirty();
                           }),
                   child: const Text('Clear date'),
                 ),
@@ -451,16 +657,21 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
               ),
             ],
           ),
-          if (!row.storageExpanded)
+          if (!row.storageExpanded) ...[
             CategoryRecommendationBanner(
               foodName: row.name.text,
-              selectedCategory: row.category,
+              selectedCategories: row.categories,
               enabled: !_saving,
               onApply: (suggested) => setState(() {
-                row.category = suggested;
+                row.categories = suggested;
                 row.categoryManuallySet = false;
+                _markDirty();
               }),
             ),
+            if (evaluateItemContext(row.name.text, row.categories)
+                case final advisory?)
+              ItemContextBanner(advisory: advisory),
+          ],
         ],
       ),
     ),
@@ -468,7 +679,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
 
   void _addRow() {
     final row = _DraftRow();
-    setState(() => _rows.add(row));
+    setState(() {
+      _rows.add(row);
+      _markDirty();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final context = row.key.currentContext;
@@ -508,9 +722,15 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
           last.photo == null;
       final target = lastUntouched ? last : _DraftRow();
       target.name.text = draft.name;
+      if (draft.quantity != null && draft.unit != null) {
+        target.quantity.text = formatQuantityValue(draft.quantity!);
+        target.unit = draft.unit!;
+      }
       if (!target.categoryManuallySet) {
-        target.category =
-            suggestFoodCategory(draft.name) ?? FoodCategory.defaultCategory;
+        final suggested = suggestFoodCategories(draft.name);
+        target.categories = suggested.isEmpty
+            ? const [FoodCategory.defaultCategory]
+            : suggested;
       }
       target.date = draft.printedDate == null
           ? null
@@ -520,19 +740,43 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
       if (!lastUntouched) {
         _rows.add(target);
       }
+      _markDirty(photoChanged: draft.photo != null);
     });
   }
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !_saving,
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) {
+        unawaited(_handleExitRequest());
+      }
+    },
     child: Scaffold(
-      appBar: AppBar(title: const Text('Add groceries')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: _saving ? null : _handleExitRequest,
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Add groceries'),
+        actions: [
+          if (_draftSavedBadge)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Chip(
+                visualDensity: VisualDensity.compact,
+                label: const Text('Draft saved'),
+              ),
+            ),
+        ],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Form(
               key: _form,
@@ -636,18 +880,14 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen> {
                           child: Text(_saving ? 'Saving…' : 'Save groceries'),
                         ),
                         TextButton(
-                          onPressed: _saving
-                              ? null
-                              : () => Navigator.pop(context),
+                          onPressed: _saving ? null : _handleExitRequest,
                           child: const Text('Cancel'),
                         ),
                       ] else
                         Row(
                           children: [
                             TextButton(
-                              onPressed: _saving
-                                  ? null
-                                  : () => Navigator.pop(context),
+                              onPressed: _saving ? null : _handleExitRequest,
                               child: const Text('Cancel'),
                             ),
                             const SizedBox(width: 16),

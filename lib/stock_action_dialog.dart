@@ -159,11 +159,41 @@ class _StockActionDialogState extends State<StockActionDialog> {
             },
           ),
           if (widget.action != StockAction.consume) ...[
-            const SizedBox(height: 16),
+            if (widget.action == StockAction.dispose) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final preset in const [
+                    'Moldy',
+                    'Spoiled',
+                    'Past date',
+                    'Leftover',
+                    'Damaged',
+                  ])
+                    ChoiceChip(
+                      label: Text(preset),
+                      selected: _reason.text.trim() == preset,
+                      onSelected: _saving
+                          ? null
+                          : (selected) {
+                              setState(() {
+                                _reason.text = selected ? preset : '';
+                              });
+                            },
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
             TextFormField(
               controller: _reason,
               enabled: !_saving,
               maxLength: 200,
+              onChanged: (_) {
+                if (widget.action == StockAction.dispose) setState(() {});
+              },
               decoration: const InputDecoration(
                 labelText: 'Reason (optional)',
                 hintText: 'Add a short note',
@@ -208,6 +238,7 @@ class _StockActionDialogState extends State<StockActionDialog> {
                 20 + MediaQuery.viewInsetsOf(context).bottom,
               ),
               child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,7 +264,10 @@ class _StockActionDialogState extends State<StockActionDialog> {
               title: Text(title),
               content: SizedBox(
                 width: 440,
-                child: SingleChildScrollView(child: content),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: content,
+                ),
               ),
               actions: actions,
             ),

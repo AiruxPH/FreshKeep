@@ -39,8 +39,11 @@ Future<FreshKeepBackup> exportDatabaseBackup(
         startingQty: normalizeQuantity(row.read<double>('starting_qty')),
         unit: row.read<String>('unit'),
         storage: row.read<String>('storage'),
-        category: row.readNullable<String>('category') ??
-            FoodCategory.defaultCategory,
+        categories: FoodCategory.decodeStorage(
+          row.readNullable<String>('category'),
+        ),
+        autoLeftoverDismissed:
+            (row.readNullable<int>('auto_leftover_dismissed') ?? 0) != 0,
         printedDate: row.readNullable<String>('printed_date'),
         printedTime: row.readNullable<String>('printed_time'),
         guidance: _readGuidance(row),
@@ -85,10 +88,12 @@ Future<FreshKeepBackup> exportDatabaseBackup(
         newName: row.read<String>('new_name'),
         oldStorage: row.read<String>('old_storage'),
         newStorage: row.read<String>('new_storage'),
-        oldCategory: row.readNullable<String>('old_category') ??
-            FoodCategory.defaultCategory,
-        newCategory: row.readNullable<String>('new_category') ??
-            FoodCategory.defaultCategory,
+        oldCategories: FoodCategory.decodeStorage(
+          row.readNullable<String>('old_category'),
+        ),
+        newCategories: FoodCategory.decodeStorage(
+          row.readNullable<String>('new_category'),
+        ),
         oldDate: row.readNullable<String>('old_date'),
         newDate: row.readNullable<String>('new_date'),
         createdAt: row.read<String>('created_at'),

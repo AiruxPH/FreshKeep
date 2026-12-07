@@ -1,30 +1,40 @@
 import 'package:flutter/material.dart';
 
+import '../domain/food_category.dart';
+import '../domain/suggest_food_categories.dart';
 import '../domain/suggest_food_category.dart';
 
 /// Displays an offline, 1-tap category recommendation banner when the food name
-/// strongly matches a different category than the currently selected one.
+/// matches categories that are not yet included in [selectedCategories].
 class CategoryRecommendationBanner extends StatelessWidget {
   const CategoryRecommendationBanner({
     super.key,
     required this.foodName,
-    required this.selectedCategory,
+    required this.selectedCategories,
     required this.enabled,
     required this.onApply,
   });
 
   final String foodName;
-  final String selectedCategory;
+  final List<String> selectedCategories;
   final bool enabled;
-  final ValueChanged<String> onApply;
+  final ValueChanged<List<String>> onApply;
 
   @override
   Widget build(BuildContext context) {
-    final suggested = suggestFoodCategory(foodName);
-    final warning = categoryMismatchWarning(foodName, selectedCategory);
-    if (suggested == null || warning == null) {
+    final suggested = suggestFoodCategories(foodName);
+    final warning = categoriesMismatchWarning(foodName, selectedCategories);
+    if (suggested.isEmpty || warning == null) {
       return const SizedBox.shrink();
     }
+
+    final merged = FoodCategory.normalizeList([
+      ...selectedCategories,
+      ...suggested,
+    ]);
+    final actionLabel = suggested.length == 1
+        ? 'Use ${suggested.first}'
+        : 'Add ${suggested.join(' + ')}';
 
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -62,8 +72,8 @@ class CategoryRecommendationBanner extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: enabled ? () => onApply(suggested) : null,
-              child: Text('Use $suggested'),
+              onPressed: enabled ? () => onApply(merged) : null,
+              child: Text(actionLabel),
             ),
           ),
         ],

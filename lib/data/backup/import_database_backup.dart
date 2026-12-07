@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../domain/backup/backup_models.dart';
 import '../../domain/backup/validate_backup.dart';
+import '../../domain/food_category.dart';
 import '../inventory_database.dart';
 
 /// Atomically imports a validated [FreshKeepBackup] using [mode].
@@ -38,14 +39,15 @@ Future<BackupImportSummary> _mergeIntoDatabase(
       '''INSERT INTO batches (
         name, starting_qty, unit, storage, category, printed_date, date_source,
         printed_time, guidance_rule_id, guidance_catalog_version,
-        guidance_anchor_event, guidance_anchor_date, suggested_date, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+        guidance_anchor_event, guidance_anchor_date, suggested_date,
+        auto_leftover_dismissed, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
       [
         batch.name.trim(),
         batch.startingQty,
         batch.unit,
         batch.storage,
-        batch.category,
+        FoodCategory.encodeStorage(batch.categories),
         batch.printedDate,
         batch.printedDate == null ? 'unknown' : 'printed',
         batch.printedTime,
@@ -54,6 +56,7 @@ Future<BackupImportSummary> _mergeIntoDatabase(
         batch.guidance?.anchorEvent,
         batch.guidance?.anchorDate,
         batch.guidance?.suggestedDate,
+        batch.autoLeftoverDismissed ? 1 : 0,
         batch.createdAt,
       ],
     );
@@ -132,8 +135,8 @@ Future<BackupImportSummary> _mergeIntoDatabase(
         edit.newName.trim(),
         edit.oldStorage,
         edit.newStorage,
-        edit.oldCategory,
-        edit.newCategory,
+        FoodCategory.encodeStorage(edit.oldCategories),
+        FoodCategory.encodeStorage(edit.newCategories),
         edit.oldDate,
         edit.newDate,
         edit.createdAt,
@@ -183,15 +186,16 @@ Future<BackupImportSummary> _replaceDatabase(
       '''INSERT INTO batches (
         id, name, starting_qty, unit, storage, category, printed_date,
         date_source, printed_time, guidance_rule_id, guidance_catalog_version,
-        guidance_anchor_event, guidance_anchor_date, suggested_date, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+        guidance_anchor_event, guidance_anchor_date, suggested_date,
+        auto_leftover_dismissed, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
       [
         batch.id,
         batch.name.trim(),
         batch.startingQty,
         batch.unit,
         batch.storage,
-        batch.category,
+        FoodCategory.encodeStorage(batch.categories),
         batch.printedDate,
         batch.printedDate == null ? 'unknown' : 'printed',
         batch.printedTime,
@@ -200,6 +204,7 @@ Future<BackupImportSummary> _replaceDatabase(
         batch.guidance?.anchorEvent,
         batch.guidance?.anchorDate,
         batch.guidance?.suggestedDate,
+        batch.autoLeftoverDismissed ? 1 : 0,
         batch.createdAt,
       ],
     );
@@ -266,8 +271,8 @@ Future<BackupImportSummary> _replaceDatabase(
         edit.newName.trim(),
         edit.oldStorage,
         edit.newStorage,
-        edit.oldCategory,
-        edit.newCategory,
+        FoodCategory.encodeStorage(edit.oldCategories),
+        FoodCategory.encodeStorage(edit.newCategories),
         edit.oldDate,
         edit.newDate,
         edit.createdAt,

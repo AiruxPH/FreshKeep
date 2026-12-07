@@ -12,13 +12,16 @@ class BatchDraft {
     required num quantity,
     required this.unit,
     required this.storage,
-    String category = FoodCategory.defaultCategory,
+    String? category,
+    Iterable<String>? categories,
     this.printedDate,
     this.printedTime,
     this.photo,
     this.guidance,
   }) : name = name.trim(),
-       category = FoodCategory.normalize(category),
+       categories = FoodCategory.normalizeList(
+         categories ?? (category == null ? null : [category]),
+       ),
        quantity = normalizeQuantity(quantity) {
     if (this.name.isEmpty || this.name.length > 100) {
       throw ArgumentError('Enter a food name of 1 to 100 characters.');
@@ -58,12 +61,13 @@ class BatchDraft {
   }
   static const units = ['pieces', 'g', 'mL'];
   static const locations = ['Pantry', 'Fridge', 'Freezer'];
-  static const categories = FoodCategory.all;
   final String name;
   final double quantity;
   final String unit;
   final String storage;
-  final String category;
+  final List<String> categories;
+  String get category => categories.first;
+  String get categoriesLabel => categories.join(', ');
   final String? printedDate;
 
   /// Optional expiry time stored as "HH:mm". Only valid when [printedDate]
@@ -96,10 +100,14 @@ class InventoryBatch {
     required this.id,
     required this.draft,
     required num remaining,
+    this.createdAt,
+    this.autoLeftoverDismissed = false,
   }) : remaining = normalizeQuantity(remaining);
   final int id;
   final BatchDraft draft;
   final double remaining;
+  final DateTime? createdAt;
+  final bool autoLeftoverDismissed;
   bool get depleted => toScaledUnits(remaining) <= 0;
 }
 
@@ -107,7 +115,8 @@ class BatchDetailsDraft {
   factory BatchDetailsDraft({
     required String name,
     required String storage,
-    String category = FoodCategory.defaultCategory,
+    String? category,
+    Iterable<String>? categories,
     String? printedDate,
     String? printedTime,
   }) {
@@ -117,13 +126,14 @@ class BatchDetailsDraft {
       unit: 'pieces',
       storage: storage,
       category: category,
+      categories: categories,
       printedDate: printedDate,
       printedTime: printedTime,
     );
     return BatchDetailsDraft._(
       checked.name,
       checked.storage,
-      checked.category,
+      checked.categories,
       checked.printedDate,
       checked.printedTime,
     );
@@ -131,21 +141,30 @@ class BatchDetailsDraft {
   const BatchDetailsDraft._(
     this.name,
     this.storage,
-    this.category,
+    this.categories,
     this.printedDate,
     this.printedTime,
   );
   final String name;
   final String storage;
-  final String category;
+  final List<String> categories;
+  String get category => categories.first;
+  String get categoriesLabel => categories.join(', ');
   final String? printedDate;
   final String? printedTime;
-  bool matches(BatchDraft other) =>
-      name == other.name &&
-      storage == other.storage &&
-      category == other.category &&
-      printedDate == other.printedDate &&
-      printedTime == other.printedTime;
+  bool matches(BatchDraft other) {
+    if (name != other.name ||
+        storage != other.storage ||
+        printedDate != other.printedDate ||
+        printedTime != other.printedTime ||
+        categories.length != other.categories.length) {
+      return false;
+    }
+    for (var i = 0; i < categories.length; i++) {
+      if (categories[i] != other.categories[i]) return false;
+    }
+    return true;
+  }
 }
 
 class BatchEdit {

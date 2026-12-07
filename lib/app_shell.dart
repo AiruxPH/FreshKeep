@@ -28,6 +28,21 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selected = 0;
   int _inventoryRevision = 0;
+  bool _autoLeftoverEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAutoLeftoverPref();
+  }
+
+  Future<void> _loadAutoLeftoverPref() async {
+    try {
+      final enabled = await widget.database.loadAutoLeftoverEnabled();
+      if (mounted) setState(() => _autoLeftoverEnabled = enabled);
+    } catch (_) {}
+  }
+
   void _select(int index) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -137,6 +152,19 @@ class _AppShellState extends State<AppShell> {
                         builder: (_) => const GuidanceScreen(),
                       ),
                     ),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.schedule_outlined),
+                    title: const Text('Auto-tag aging perishables'),
+                    subtitle: const Text(
+                      'Add Leftovers & Prepared to rice, milk & fresh items after 1–2 days',
+                    ),
+                    value: _autoLeftoverEnabled,
+                    onChanged: (value) async {
+                      setState(() => _autoLeftoverEnabled = value);
+                      await widget.database.saveAutoLeftoverEnabled(value);
+                    },
                   ),
                 ],
               ),

@@ -8,6 +8,7 @@ import 'reminders/reminder_controller.dart';
 import 'reminders/reminder_lifecycle.dart';
 import 'theme/build_freshkeep_theme.dart';
 import 'theme/theme_controller.dart';
+import 'widgets/dismiss_keyboard_on_tap.dart';
 import 'widgets/local_day_scope.dart';
 
 void main() {
@@ -78,6 +79,9 @@ class _FreshKeepAppState extends State<FreshKeepApp> {
           return MaterialApp(
             title: 'FreshKeep',
             debugShowCheckedModeBanner: false,
+            builder: (context, child) => DismissKeyboardOnTap(
+              child: child ?? const SizedBox.shrink(),
+            ),
             theme: buildFreshKeepTheme(
               seedColor: seedColor,
               brightness: Brightness.light,

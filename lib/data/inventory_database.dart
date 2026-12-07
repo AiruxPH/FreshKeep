@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../domain/app_theme_settings.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/batch.dart';
+import '../domain/draft/grocery_draft_models.dart';
 import '../domain/food_category.dart';
 import '../domain/food_photo.dart';
 import '../domain/guidance/find_guidance_rule.dart';
@@ -15,9 +16,13 @@ import '../domain/recent_stock_action.dart';
 import '../domain/stock_event.dart';
 import '../domain/inventory_report.dart';
 import '../domain/reminder.dart';
+import 'apply_auto_leftover_categories.dart' as auto_leftover;
+import 'auto_leftover_preferences.dart' as auto_leftover_prefs;
 import 'backup/export_database_backup.dart';
 import 'backup/import_database_backup.dart';
+import 'draft/grocery_draft_storage.dart' as draft_storage;
 import 'migrate_v10_reminder_options.dart';
+import 'migrate_v11_multicategory_and_drafts.dart';
 import 'migrate_v9_categories_and_decimals.dart';
 import 'theme_preferences.dart' as theme_prefs;
 
@@ -47,7 +52,7 @@ class InventoryDatabase extends GeneratedDatabase {
             ),
       );
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   @override
@@ -60,7 +65,7 @@ class InventoryDatabase extends GeneratedDatabase {
       starting_qty REAL NOT NULL CHECK(starting_qty > 0 AND starting_qty <= 1000000000),
       unit TEXT NOT NULL CHECK(unit IN ('pieces', 'g', 'mL')),
       storage TEXT NOT NULL CHECK(storage IN ('Pantry', 'Fridge', 'Freezer')),
-      category TEXT NOT NULL DEFAULT 'Other',
+      category TEXT NOT NULL DEFAULT '["Other"]',
       printed_date TEXT,
       date_source TEXT NOT NULL CHECK(date_source IN ('printed', 'unknown')),
       printed_time TEXT,
@@ -69,6 +74,7 @@ class InventoryDatabase extends GeneratedDatabase {
       guidance_anchor_event TEXT,
       guidance_anchor_date TEXT,
       suggested_date TEXT,
+      auto_leftover_dismissed INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )
   ''');
@@ -77,6 +83,7 @@ class InventoryDatabase extends GeneratedDatabase {
       await _createBatchEdits();
       await _createBatchPhotos();
       await _createAppPreferences();
+      await _createGroceryDrafts();
     },
     onUpgrade: (_, from, to) async {
       if (from < 9) {
@@ -131,6 +138,9 @@ class InventoryDatabase extends GeneratedDatabase {
           if (from < 10 && from >= 3) {
             await migrateToV10ReminderOptions(this);
           }
+          if (from < 11) {
+            await migrateToV11MulticategoryAndDrafts(this, from: from);
+          }
         });
       } finally {
         if (from < 9) {
@@ -147,6 +157,18 @@ class InventoryDatabase extends GeneratedDatabase {
       value TEXT NOT NULL
     )''',
   );
+
+  Future<void> _createGroceryDrafts() async {
+    await customStatement('''CREATE TABLE IF NOT EXISTS grocery_drafts (
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      payload TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )''');
+    await customStatement('''CREATE TABLE IF NOT EXISTS grocery_draft_photos (
+      row_index INTEGER PRIMARY KEY,
+      bytes BLOB NOT NULL CHECK(length(bytes) BETWEEN 1 AND 5242880)
+    )''');
+  }
 
   Future<bool> hasCompletedOnboarding() async {
     final rows = await customSelect(
@@ -181,7 +203,7 @@ class InventoryDatabase extends GeneratedDatabase {
       id INTEGER PRIMARY KEY AUTOINCREMENT, batch_id INTEGER NOT NULL REFERENCES batches(id),
       old_name TEXT NOT NULL, new_name TEXT NOT NULL, old_storage TEXT NOT NULL, new_storage TEXT NOT NULL,
       old_date TEXT, new_date TEXT, created_at TEXT NOT NULL, photo_change TEXT, guidance_change TEXT,
-      old_category TEXT NOT NULL DEFAULT 'Other', new_category TEXT NOT NULL DEFAULT 'Other')''',
+      old_category TEXT NOT NULL DEFAULT '["Other"]', new_category TEXT NOT NULL DEFAULT '["Other"]')''',
     );
     await customStatement(
       'CREATE INDEX batch_edits_batch ON batch_edits(batch_id)',
@@ -203,10 +225,11 @@ class InventoryDatabase extends GeneratedDatabase {
     bool updateGuidance = false,
     BatchGuidance? guidance,
   }) => transaction(() async {
-    final current = (await loadBatch(id)).draft;
+    final currentBatch = await loadBatch(id);
+    final current = currentBatch.draft;
     if (current.name != expected.name ||
         current.storage != expected.storage ||
-        current.category != expected.category ||
+        !detailsMatchesCategories(current.categories, expected.categories) ||
         current.printedDate != expected.printedDate ||
         current.printedTime != expected.printedTime) {
       throw const StockValidationException(
@@ -262,13 +285,26 @@ class InventoryDatabase extends GeneratedDatabase {
         ? 'Guidance applied: ${findGuidanceRule(guidance.ruleId)?.food ?? guidance.ruleId} (suggested ${guidance.suggestedDate})'
         : 'Guidance updated: ${findGuidanceRule(guidance.ruleId)?.food ?? guidance.ruleId} (suggested ${guidance.suggestedDate})';
     if (changedPhoto) await _writePhoto(id, photo);
+    final hadLeftover = current.categories.contains(
+      FoodCategory.leftoversCategory,
+    );
+    final hasLeftover = details.categories.contains(
+      FoodCategory.leftoversCategory,
+    );
+    final autoLeftoverDismissed = hadLeftover && !hasLeftover
+        ? 1
+        : hasLeftover
+        ? 0
+        : (currentBatch.autoLeftoverDismissed ? 1 : 0);
+    final oldEncodedCategories = FoodCategory.encodeStorage(current.categories);
+    final newEncodedCategories = FoodCategory.encodeStorage(details.categories);
     await customStatement(
       '''UPDATE batches SET name=?,storage=?,category=?,printed_date=?,date_source=?,printed_time=?,
-        guidance_rule_id=?,guidance_catalog_version=?,guidance_anchor_event=?,guidance_anchor_date=?,suggested_date=? WHERE id=?''',
+        guidance_rule_id=?,guidance_catalog_version=?,guidance_anchor_event=?,guidance_anchor_date=?,suggested_date=?,auto_leftover_dismissed=? WHERE id=?''',
       [
         details.name,
         details.storage,
-        details.category,
+        newEncodedCategories,
         details.printedDate,
         details.printedDate == null ? 'unknown' : 'printed',
         details.printedTime,
@@ -277,6 +313,7 @@ class InventoryDatabase extends GeneratedDatabase {
         effectiveGuidance?.anchorEvent,
         effectiveGuidance?.anchorDate,
         effectiveGuidance?.suggestedDate,
+        autoLeftoverDismissed,
         id,
       ],
     );
@@ -289,8 +326,8 @@ class InventoryDatabase extends GeneratedDatabase {
         details.name,
         current.storage,
         details.storage,
-        current.category,
-        details.category,
+        oldEncodedCategories,
+        newEncodedCategories,
         current.printedDate,
         details.printedDate,
         DateTime.now().toUtc().toIso8601String(),
@@ -314,16 +351,18 @@ class InventoryDatabase extends GeneratedDatabase {
             before: BatchDetailsDraft(
               name: row.read<String>('old_name'),
               storage: row.read<String>('old_storage'),
-              category: row.readNullable<String>('old_category') ??
-                  FoodCategory.defaultCategory,
+              categories: FoodCategory.decodeStorage(
+                row.readNullable<String>('old_category'),
+              ),
               printedDate: row.readNullable<String>('old_date'),
               printedTime: null, // audit table stores date only; time not separately audited
             ),
             after: BatchDetailsDraft(
               name: row.read<String>('new_name'),
               storage: row.read<String>('new_storage'),
-              category: row.readNullable<String>('new_category') ??
-                  FoodCategory.defaultCategory,
+              categories: FoodCategory.decodeStorage(
+                row.readNullable<String>('new_category'),
+              ),
               printedDate: row.readNullable<String>('new_date'),
               printedTime: null, // audit table stores date only; time not separately audited
             ),
@@ -420,13 +459,17 @@ class InventoryDatabase extends GeneratedDatabase {
       return InventoryBatch(
         id: row.read<int>('id'),
         remaining: normalizeQuantity(row.read<double>('remaining')),
+        createdAt: DateTime.tryParse(row.read<String>('created_at')),
+        autoLeftoverDismissed:
+            (row.readNullable<int>('auto_leftover_dismissed') ?? 0) != 0,
         draft: BatchDraft(
           name: row.read<String>('name'),
           quantity: normalizeQuantity(row.read<double>('starting_qty')),
           unit: row.read<String>('unit'),
           storage: row.read<String>('storage'),
-          category: row.readNullable<String>('category') ??
-              FoodCategory.defaultCategory,
+          categories: FoodCategory.decodeStorage(
+            row.readNullable<String>('category'),
+          ),
           printedDate: row.readNullable<String>('printed_date'),
           printedTime: row.readNullable<String>('printed_time'),
           guidance: guidance,
@@ -565,7 +608,7 @@ class InventoryDatabase extends GeneratedDatabase {
         draft.quantity,
         draft.unit,
         draft.storage,
-        draft.category,
+        FoodCategory.encodeStorage(draft.categories),
         draft.printedDate,
         draft.printedDate == null ? 'unknown' : 'printed',
         draft.printedTime,
@@ -688,4 +731,41 @@ class InventoryDatabase extends GeneratedDatabase {
     _changed();
     return summary;
   }
+
+  Future<bool> loadAutoLeftoverEnabled() =>
+      auto_leftover_prefs.loadAutoLeftoverEnabled(this);
+
+  Future<void> saveAutoLeftoverEnabled(bool enabled) =>
+      auto_leftover_prefs.saveAutoLeftoverEnabled(this, enabled);
+
+  Future<int> applyAutoLeftoverCategories([DateTime? now]) async {
+    final updated = await auto_leftover.applyAutoLeftoverCategories(
+      this,
+      now ?? DateTime.now(),
+    );
+    if (updated > 0) _changed();
+    return updated;
+  }
+
+  Future<bool> hasSavedGroceryDraft() =>
+      draft_storage.hasSavedGroceryDraft(this);
+
+  Future<SavedGroceryDraft?> loadSavedGroceryDraft() =>
+      draft_storage.loadSavedGroceryDraft(this);
+
+  Future<void> saveGroceryDraft(
+    SavedGroceryDraft draft, {
+    bool savePhotos = true,
+  }) => draft_storage.saveGroceryDraft(this, draft, savePhotos: savePhotos);
+
+  Future<void> clearSavedGroceryDraft() =>
+      draft_storage.clearSavedGroceryDraft(this);
+}
+
+bool detailsMatchesCategories(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

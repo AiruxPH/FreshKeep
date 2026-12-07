@@ -23,10 +23,12 @@ List<InventoryBatch> queryInventory(
       .where((word) => word.isNotEmpty);
   final result = batches.where((batch) {
     final searchable =
-        '${batch.draft.name} ${batch.draft.category}'.toLowerCase();
+        '${batch.draft.name} ${batch.draft.categories.join(' ')}'.toLowerCase();
     if (!words.every(searchable.contains)) return false;
     if (storage != null && batch.draft.storage != storage) return false;
-    if (category != null && batch.draft.category != category) return false;
+    if (category != null && !batch.draft.categories.contains(category)) {
+      return false;
+    }
     if (status != null) {
       final effective = resolveEffectiveDate(batch.draft);
       if (dateStatus(effective.date, now, time: effective.time) != status) {

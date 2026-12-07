@@ -23,23 +23,30 @@ class BackupBatchRecord {
     required num startingQty,
     required this.unit,
     required this.storage,
-    this.category = FoodCategory.defaultCategory,
+    String? category,
+    Iterable<String>? categories,
     this.printedDate,
     this.printedTime,
     this.guidance,
+    this.autoLeftoverDismissed = false,
     required this.createdAt,
     this.photoBase64,
-  }) : startingQty = normalizeQuantity(startingQty);
+  }) : categories = FoodCategory.normalizeList(
+         categories ?? (category == null ? null : [category]),
+       ),
+       startingQty = normalizeQuantity(startingQty);
 
   final int id;
   final String name;
   final double startingQty;
   final String unit;
   final String storage;
-  final String category;
+  final List<String> categories;
+  String get category => categories.first;
   final String? printedDate;
   final String? printedTime;
   final BatchGuidance? guidance;
+  final bool autoLeftoverDismissed;
   final String createdAt;
   final String? photoBase64;
 }
@@ -67,21 +74,28 @@ class BackupEventRecord {
 
 /// Serializable snapshot of a single append-only batch detail audit row.
 class BackupBatchEditRecord {
-  const BackupBatchEditRecord({
+  BackupBatchEditRecord({
     required this.id,
     required this.batchId,
     required this.oldName,
     required this.newName,
     required this.oldStorage,
     required this.newStorage,
-    this.oldCategory = FoodCategory.defaultCategory,
-    this.newCategory = FoodCategory.defaultCategory,
+    String? oldCategory,
+    Iterable<String>? oldCategories,
+    String? newCategory,
+    Iterable<String>? newCategories,
     this.oldDate,
     this.newDate,
     required this.createdAt,
     this.photoChange,
     this.guidanceChange,
-  });
+  }) : oldCategories = FoodCategory.normalizeList(
+         oldCategories ?? (oldCategory == null ? null : [oldCategory]),
+       ),
+       newCategories = FoodCategory.normalizeList(
+         newCategories ?? (newCategory == null ? null : [newCategory]),
+       );
 
   final int id;
   final int batchId;
@@ -89,8 +103,10 @@ class BackupBatchEditRecord {
   final String newName;
   final String oldStorage;
   final String newStorage;
-  final String oldCategory;
-  final String newCategory;
+  final List<String> oldCategories;
+  final List<String> newCategories;
+  String get oldCategory => oldCategories.first;
+  String get newCategory => newCategories.first;
   final String? oldDate;
   final String? newDate;
   final String createdAt;
@@ -115,7 +131,7 @@ class FreshKeepBackup {
 
   static const formatTag = 'freshkeep_backup';
   static const currentFormatVersion = 1;
-  static const currentDbSchemaVersion = 10;
+  static const currentDbSchemaVersion = 11;
 
   final int formatVersion;
   final int dbSchemaVersion;

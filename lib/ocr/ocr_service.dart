@@ -1,3 +1,4 @@
+import '../../domain/ocr/ocr_models.dart';
 import 'mlkit_ocr_service_stub.dart'
     if (dart.library.io) 'mlkit_ocr_service_io.dart'
     as platform;
@@ -9,12 +10,14 @@ class OcrRecognitionOutput {
     required this.elapsedMs,
     required this.isSample,
     required this.engineLabel,
+    this.lines = const [],
   });
 
   final String rawText;
   final int elapsedMs;
   final bool isSample;
   final String engineLabel;
+  final List<OcrTextLineMeta> lines;
 }
 
 /// Platform-separated text recognition contract so Android runs on-device ML Kit

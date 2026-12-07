@@ -20,6 +20,8 @@ String serializeBackup(FreshKeepBackup backup, {bool pretty = true}) {
           'unit': b.unit,
           'storage': b.storage,
           'category': b.category,
+          'categories': b.categories,
+          'autoLeftoverDismissed': b.autoLeftoverDismissed,
           'printedDate': b.printedDate,
           'printedTime': b.printedTime,
           'guidance': b.guidance == null
@@ -58,6 +60,8 @@ String serializeBackup(FreshKeepBackup backup, {bool pretty = true}) {
           'newStorage': edit.newStorage,
           'oldCategory': edit.oldCategory,
           'newCategory': edit.newCategory,
+          'oldCategories': edit.oldCategories,
+          'newCategories': edit.newCategories,
           'oldDate': edit.oldDate,
           'newDate': edit.newDate,
           'createdAt': edit.createdAt,
