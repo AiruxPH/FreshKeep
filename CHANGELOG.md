@@ -1,5 +1,17 @@
 # Offline change log
 
+## 2026-12-07 (20:58 +08:00)
+
+- **Reason for change:** User requested rebuilding Web & Android release APKs and redeploying Firebase Hosting after the OCR `RawImage` crop fix and multi-draft schema `v12` update.
+- **Web build & Firebase Hosting (`build/web` → `https://freshkeep-app-94c9e.web.app`):**
+  - Rebuilt release web bundle (`flutter build web --release --no-pub`, `127.1s`, Wasm dry run succeeded) and deployed 42 files to `freshkeep-app-94c9e`.
+  - Verified live HTTP `200 OK` on `/` (`text/html; charset=utf-8`) and `/sqlite3.wasm` (`application/wasm`).
+- **Android split-ABI release APKs (`build/app/outputs/flutter-apk/`):**
+  - Rebuilt split-ABI release APKs (`flutter build apk --release --split-per-abi`, `235.3s`):
+    - `app-armeabi-v7a-release.apk` (`27.9 MB`)
+    - `app-arm64-v8a-release.apk` (`34.4 MB`)
+    - `app-x86_64-release.apk` (`36.3 MB`)
+
 ## 2026-12-07 (20:50 +08:00)
 
 - **Reason for change:** User reported from testing that (1) moving the crop box on `CropScanImageScreen` caused the preview image to turn black, and (2) `Add groceries` needed support for saving and resuming multiple independent drafts.
