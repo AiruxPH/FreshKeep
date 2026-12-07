@@ -1,5 +1,12 @@
 # Offline change log
 
+## 2026-12-07 (15:36 +08:00)
+
+- **Reason for change:** User published GitHub Release `v1.1.0` (`https://github.com/AiruxPH/FreshKeep/releases/tag/v1.1.0`) and updated the Google Drive backup mirror files in-place.
+- **Landing page (`docs/index.html`):**
+  - Updated version badge from `v1.0.0` to `v1.1.0`.
+  - Updated direct Android APK download URLs to `v1.1.0` (`app-arm64-v8a-release.apk` at `34.3 MB` and `app-x86_64-release.apk` at `36.3 MB`), keeping the existing Google Drive backup mirror link intact.
+
 ## 2026-12-07 (15:30 +08:00)
 
 - **Reason for change:** User requested deploying the updated schema v11 release web bundle to Firebase Hosting (`freshkeep-app-94c9e`).
