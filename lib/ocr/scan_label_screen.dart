@@ -124,12 +124,13 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
         );
         if (!mounted) return;
         setState(() => _busy = true);
-        if (croppedBytes != null &&
-            croppedBytes.isNotEmpty &&
-            !identical(croppedBytes, activePhoto.bytes)) {
-          activePhoto = FoodPhoto(croppedBytes);
-          tempCroppedPath = await writeTempScanImage(croppedBytes);
-          scanPath = tempCroppedPath;
+        if (croppedBytes != null && croppedBytes.isNotEmpty) {
+          final croppedPhoto = FoodPhoto(croppedBytes);
+          if (!croppedPhoto.sameAs(activePhoto)) {
+            activePhoto = croppedPhoto;
+            tempCroppedPath = await writeTempScanImage(croppedBytes);
+            scanPath = tempCroppedPath;
+          }
         }
       }
       if (scanPath == null || scanPath.trim().isEmpty) {

@@ -319,9 +319,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ocr-take-photo')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Use full image'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Oat Milk Barista'), findsOneWidget);
 
     // User refines the food name manually before taking a second photo
@@ -337,9 +335,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ocr-pick-photo')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Use full image'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.textContaining('Text recognition failed'), findsOneWidget);
     expect(find.text('Barista Oat Milk'), findsOneWidget);
 
@@ -349,9 +345,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ocr-pick-photo')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Use full image'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Barista Oat Milk'), findsOneWidget);
     await tester.ensureVisible(find.text('Selected date: 2026-11-22'));
     expect(find.text('Selected date: 2026-11-22'), findsOneWidget);
