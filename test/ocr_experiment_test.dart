@@ -457,6 +457,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
+      expect(find.byType(RawImage), findsOneWidget);
+      await tester.drag(find.byType(RawImage), const Offset(20, 15));
+      await tester.pump();
+      expect(find.byType(RawImage), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('crop-and-scan')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();

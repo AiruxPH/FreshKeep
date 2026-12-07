@@ -23,6 +23,7 @@ import 'backup/import_database_backup.dart';
 import 'draft/grocery_draft_storage.dart' as draft_storage;
 import 'migrate_v10_reminder_options.dart';
 import 'migrate_v11_multicategory_and_drafts.dart';
+import 'migrate_v12_multiple_drafts.dart';
 import 'migrate_v9_categories_and_decimals.dart';
 import 'theme_preferences.dart' as theme_prefs;
 
@@ -52,7 +53,7 @@ class InventoryDatabase extends GeneratedDatabase {
             ),
       );
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   @override
@@ -141,6 +142,9 @@ class InventoryDatabase extends GeneratedDatabase {
           if (from < 11) {
             await migrateToV11MulticategoryAndDrafts(this, from: from);
           }
+          if (from < 12) {
+            await migrateToV12MultipleDrafts(this);
+          }
         });
       } finally {
         if (from < 9) {
@@ -160,13 +164,16 @@ class InventoryDatabase extends GeneratedDatabase {
 
   Future<void> _createGroceryDrafts() async {
     await customStatement('''CREATE TABLE IF NOT EXISTS grocery_drafts (
-      id INTEGER PRIMARY KEY CHECK(id = 1),
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
       payload TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )''');
     await customStatement('''CREATE TABLE IF NOT EXISTS grocery_draft_photos (
-      row_index INTEGER PRIMARY KEY,
-      bytes BLOB NOT NULL CHECK(length(bytes) BETWEEN 1 AND 5242880)
+      draft_id INTEGER NOT NULL REFERENCES grocery_drafts(id) ON DELETE CASCADE,
+      row_index INTEGER NOT NULL,
+      bytes BLOB NOT NULL CHECK(length(bytes) BETWEEN 1 AND 5242880),
+      PRIMARY KEY (draft_id, row_index)
     )''');
   }
 
@@ -747,16 +754,28 @@ class InventoryDatabase extends GeneratedDatabase {
     return updated;
   }
 
+  Future<int> countSavedGroceryDrafts() =>
+      draft_storage.countSavedGroceryDrafts(this);
+
   Future<bool> hasSavedGroceryDraft() =>
       draft_storage.hasSavedGroceryDraft(this);
+
+  Future<List<SavedGroceryDraftSummary>> listSavedGroceryDrafts() =>
+      draft_storage.listSavedGroceryDrafts(this);
+
+  Future<SavedGroceryDraft?> loadGroceryDraftById(int draftId) =>
+      draft_storage.loadGroceryDraftById(this, draftId);
 
   Future<SavedGroceryDraft?> loadSavedGroceryDraft() =>
       draft_storage.loadSavedGroceryDraft(this);
 
-  Future<void> saveGroceryDraft(
+  Future<int> saveGroceryDraft(
     SavedGroceryDraft draft, {
     bool savePhotos = true,
   }) => draft_storage.saveGroceryDraft(this, draft, savePhotos: savePhotos);
+
+  Future<void> deleteGroceryDraft(int draftId) =>
+      draft_storage.deleteGroceryDraft(this, draftId);
 
   Future<void> clearSavedGroceryDraft() =>
       draft_storage.clearSavedGroceryDraft(this);

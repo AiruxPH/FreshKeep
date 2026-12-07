@@ -190,8 +190,8 @@ class _CropScanImageScreenState extends State<CropScanImageScreen> {
                     height: displaySize.height,
                     child: Stack(
                       children: [
-                        Image.memory(
-                          widget.photo.bytes,
+                        RawImage(
+                          image: _decoded,
                           width: displaySize.width,
                           height: displaySize.height,
                           fit: BoxFit.fill,
@@ -266,7 +266,7 @@ class _CropScanImageScreenState extends State<CropScanImageScreen> {
   }
 
   Widget _handle(Offset center, _Corner corner, Size displaySize) {
-    const size = 28.0;
+    const size = 40.0;
     return Positioned(
       left: (center.dx - size / 2).clamp(0.0, displaySize.width - size),
       top: (center.dy - size / 2).clamp(0.0, displaySize.height - size),
@@ -277,8 +277,8 @@ class _CropScanImageScreenState extends State<CropScanImageScreen> {
         onPanUpdate: (d) => _moveCorner(corner, d.delta, displaySize),
         child: Center(
           child: Container(
-            width: 14,
-            height: 14,
+            width: 16,
+            height: 16,
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(color: Colors.black, width: 1.5),

@@ -7,7 +7,9 @@ import 'package:freshkeep/add_groceries_dialog.dart';
 import 'package:freshkeep/data/inventory_database.dart';
 import 'package:freshkeep/domain/draft/grocery_draft_models.dart';
 import 'package:freshkeep/domain/food_photo.dart';
+import 'package:freshkeep/inventory_screen.dart';
 import 'package:freshkeep/widgets/dismiss_keyboard_on_tap.dart';
+import 'package:freshkeep/widgets/local_day_scope.dart';
 
 void main() {
   group('Add Groceries local drafting, auto-save & tap-outside unfocus', () {
@@ -122,6 +124,99 @@ void main() {
       await tester.tap(find.text('Outside target'));
       await tester.pump();
       expect(focus.hasFocus, isFalse);
+    });
+
+    test('supports multiple independent drafts, updates in place, and deletes selectively', () async {
+      final db = InventoryDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final id1 = await db.saveGroceryDraft(
+        SavedGroceryDraft(
+          title: 'Weekend Market',
+          updatedAt: DateTime(2026, 12, 7, 10, 0),
+          rows: [
+            const SavedGroceryDraftRow(name: 'Mangoes'),
+            const SavedGroceryDraftRow(name: 'Bananas'),
+          ],
+        ),
+      );
+      final id2 = await db.saveGroceryDraft(
+        SavedGroceryDraft(
+          updatedAt: DateTime(2026, 12, 7, 11, 0),
+          rows: [const SavedGroceryDraftRow(name: 'Fresh Milk')],
+        ),
+      );
+
+      expect(await db.countSavedGroceryDrafts(), 2);
+      final summaries = await db.listSavedGroceryDrafts();
+      expect(summaries.map((s) => s.displayTitle).toList(), [
+        'Fresh Milk',
+        'Weekend Market',
+      ]);
+
+      // Updating draft 1 in place does not create a 3rd draft.
+      final updatedId1 = await db.saveGroceryDraft(
+        SavedGroceryDraft(
+          id: id1,
+          title: 'Weekend Market',
+          updatedAt: DateTime(2026, 12, 7, 12, 0),
+          rows: [const SavedGroceryDraftRow(name: 'Mangoes')],
+        ),
+        savePhotos: false,
+      );
+      expect(updatedId1, id1);
+      expect(await db.countSavedGroceryDrafts(), 2);
+
+      // Deleting draft 1 preserves draft 2.
+      await db.deleteGroceryDraft(id1);
+      expect(await db.countSavedGroceryDrafts(), 1);
+      final remaining = await db.loadGroceryDraftById(id2);
+      expect(remaining?.rows.single.name, 'Fresh Milk');
+    });
+
+    testWidgets('Inventory shows Drafts (N) and SavedDraftsSheet resumes, deletes, or starts new', (tester) async {
+      final db = InventoryDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await db.saveGroceryDraft(
+        SavedGroceryDraft(
+          title: 'Bakery Run',
+          updatedAt: DateTime(2026, 12, 7, 10, 0),
+          rows: [const SavedGroceryDraftRow(name: 'Pandesal')],
+        ),
+      );
+      await db.saveGroceryDraft(
+        SavedGroceryDraft(
+          updatedAt: DateTime(2026, 12, 7, 11, 0),
+          rows: [const SavedGroceryDraftRow(name: 'Eggs')],
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LocalDayScope(child: InventoryScreen(database: db)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Drafts (2)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('inventory-drafts-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saved grocery drafts'), findsOneWidget);
+      expect(find.text('Bakery Run'), findsOneWidget);
+      expect(find.text('Eggs'), findsOneWidget);
+
+      // Delete 'Eggs' draft inside the sheet.
+      await tester.tap(find.byTooltip('Delete draft Eggs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eggs'), findsNothing);
+      expect(find.text('Bakery Run'), findsOneWidget);
+
+      // Resume 'Bakery Run' into AddGroceriesScreen.
+      await tester.tap(find.text('Bakery Run'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pandesal'), findsOneWidget);
     });
   });
 }

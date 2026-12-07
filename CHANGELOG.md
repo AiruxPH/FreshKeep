@@ -1,5 +1,21 @@
 # Offline change log
 
+## 2026-12-07 (20:50 +08:00)
+
+- **Reason for change:** User reported from testing that (1) moving the crop box on `CropScanImageScreen` caused the preview image to turn black, and (2) `Add groceries` needed support for saving and resuming multiple independent drafts.
+- **1. OCR crop black-image root cause & fix (`lib/ocr/crop_scan_image_screen.dart`):**
+  - **Cause of bug:** `FoodPhoto.bytes` returns a defensive `Uint8List.fromList(_bytes)` copy on every access, so passing `widget.photo.bytes` to `Image.memory(...)` inside `build()` allocated a new byte array on every `setState()` during crop dragging, causing `MemoryImage` cache misses and blank/black frames while re-decoding.
+  - **Fix:** Switched the crop preview to `RawImage(image: _decoded, ...)` using the already-decoded `dart:ui.Image` synchronously with zero re-decoding, and expanded corner handle hit targets to `40×40` px for smoother mobile dragging.
+- **2. Multiple saved grocery drafts — SQLite schema `v11 → v12` (`lib/domain/draft/grocery_draft_models.dart`, `lib/data/migrate_v12_multiple_drafts.dart`, `lib/data/draft/grocery_draft_storage.dart`, `lib/data/inventory_database.dart`):**
+  - Removed the `CHECK(id = 1)` single-row restriction on `grocery_drafts` (adding `title TEXT` and `AUTOINCREMENT`), upgraded `grocery_draft_photos` to `(draft_id, row_index)` with `ON DELETE CASCADE`, and migrated any existing `v11` draft losslessly.
+  - Added `countSavedGroceryDrafts()`, `listSavedGroceryDrafts()`, `loadGroceryDraftById()`, per-draft `deleteGroceryDraft()`, and in-place `saveGroceryDraft()` updates returning the active `draftId`.
+- **3. Multi-draft UI (`lib/widgets/draft/saved_drafts_sheet.dart`, `lib/widgets/draft/draft_exit_dialog.dart`, `lib/add_groceries_dialog.dart`, `lib/inventory_screen.dart`):**
+  - Added `SavedDraftsSheet` listing saved drafts newest-first (auto-titled from the first food name or optional custom title in `showDraftExitDialog`) with 1-tap resume, per-draft delete, and **Start new entry**.
+  - Added a **`Drafts (N)`** button on `InventoryScreen` when drafts exist; tapping `Add groceries` with saved drafts opens the drafts sheet, and saving/discarding an `AddGroceriesScreen` session deletes only its own `_activeDraftId`.
+- **Verification (`test/ocr_experiment_test.dart`, `test/grocery_draft_test.dart`):**
+  - `flutter analyze` passed (`No issues found!`).
+  - `flutter test -j 1` passed (**153/153 tests passing**, including `RawImage` drag stability and multi-draft persistence/UI tests).
+
 ## 2026-12-07 (15:36 +08:00)
 
 - **Reason for change:** User published GitHub Release `v1.1.0` (`https://github.com/AiruxPH/FreshKeep/releases/tag/v1.1.0`) and updated the Google Drive backup mirror files in-place.

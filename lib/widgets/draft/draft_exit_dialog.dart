@@ -4,35 +4,80 @@ import '../../domain/draft/grocery_draft_models.dart';
 
 enum DraftExitAction { saveDraft, discard, keepEditing }
 
-/// Prompts the user when leaving `Add groceries` with unsaved rows.
-Future<DraftExitAction> showDraftExitDialog(BuildContext context) async {
-  final result = await showDialog<DraftExitAction>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Save grocery draft?'),
-      content: const Text(
-        'You have unsaved entries. Save them as a draft to continue later, or discard them?',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, DraftExitAction.keepEditing),
-          child: const Text('Keep editing'),
+class DraftExitResult {
+  const DraftExitResult({required this.action, this.title});
+
+  final DraftExitAction action;
+  final String? title;
+}
+
+/// Prompts the user when leaving `Add groceries` with unsaved rows, allowing
+/// an optional custom draft title alongside Save draft / Discard / Keep editing.
+Future<DraftExitResult> showDraftExitDialog(
+  BuildContext context, {
+  String? initialTitle,
+}) async {
+  final controller = TextEditingController(text: initialTitle ?? '');
+  try {
+    final result = await showDialog<DraftExitResult>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save grocery draft?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'You have unsaved entries. Save them as a draft to continue later, or discard them?',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Draft title (optional)',
+                hintText: 'Auto-named from first food if blank',
+                counterText: '',
+              ),
+            ),
+          ],
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, DraftExitAction.discard),
-          child: Text(
-            'Discard',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              const DraftExitResult(action: DraftExitAction.keepEditing),
+            ),
+            child: const Text('Keep editing'),
           ),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, DraftExitAction.saveDraft),
-          child: const Text('Save draft'),
-        ),
-      ],
-    ),
-  );
-  return result ?? DraftExitAction.keepEditing;
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              const DraftExitResult(action: DraftExitAction.discard),
+            ),
+            child: Text(
+              'Discard',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              context,
+              DraftExitResult(
+                action: DraftExitAction.saveDraft,
+                title: controller.text.trim(),
+              ),
+            ),
+            child: const Text('Save draft'),
+          ),
+        ],
+      ),
+    );
+    return result ?? const DraftExitResult(action: DraftExitAction.keepEditing);
+  } finally {
+    controller.dispose();
+  }
 }
 
 /// Prompts the user when opening `Add groceries` while a saved draft exists.
@@ -47,7 +92,7 @@ Future<bool> showResumeDraftDialog(
     builder: (context) => AlertDialog(
       title: const Text('Resume saved draft?'),
       content: Text(
-        'You have an unsaved grocery draft ($count ${count == 1 ? 'item' : 'items'}). Would you like to continue where you left off?',
+        'You have an unsaved grocery draft "${draft.displayTitle}" ($count ${count == 1 ? 'item' : 'items'}). Would you like to continue where you left off?',
       ),
       actions: [
         TextButton(

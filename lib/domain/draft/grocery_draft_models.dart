@@ -80,13 +80,22 @@ class SavedGroceryDraftRow {
 
 /// Crash-safe local draft of unsaved `AddGroceriesScreen` rows.
 class SavedGroceryDraft {
-  const SavedGroceryDraft({required this.updatedAt, required this.rows});
+  const SavedGroceryDraft({
+    this.id,
+    this.title,
+    required this.updatedAt,
+    required this.rows,
+  });
 
+  final int? id;
+  final String? title;
   final DateTime updatedAt;
   final List<SavedGroceryDraftRow> rows;
 
   bool get isMeaningful =>
       rows.length > 1 || rows.any((row) => row.isMeaningful);
+
+  String get displayTitle => computeDraftDisplayTitle(title, rows);
 
   Map<String, dynamic> toJson() => {
     'updatedAt': updatedAt.toUtc().toIso8601String(),
@@ -95,6 +104,8 @@ class SavedGroceryDraft {
 
   factory SavedGroceryDraft.fromJson(
     Map<String, dynamic> json, {
+    int? id,
+    String? title,
     Map<int, FoodPhoto> photosByRow = const {},
   }) {
     final rawRows = (json['rows'] as List?) ?? const [];
@@ -106,10 +117,46 @@ class SavedGroceryDraft {
       }
     }
     return SavedGroceryDraft(
+      id: id,
+      title: title,
       updatedAt:
           DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??
           DateTime.now().toUtc(),
       rows: rows,
     );
   }
+}
+
+/// Lightweight summary for listing saved drafts without loading photo BLOBs.
+class SavedGroceryDraftSummary {
+  const SavedGroceryDraftSummary({
+    required this.id,
+    required this.displayTitle,
+    required this.itemCount,
+    required this.updatedAt,
+    required this.hasPhotos,
+  });
+
+  final int id;
+  final String displayTitle;
+  final int itemCount;
+  final DateTime updatedAt;
+  final bool hasPhotos;
+}
+
+String computeDraftDisplayTitle(
+  String? customTitle,
+  List<SavedGroceryDraftRow> rows,
+) {
+  final trimmed = customTitle?.trim();
+  if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+  final firstNamed = rows
+      .map((r) => r.name.trim())
+      .firstWhere((n) => n.isNotEmpty, orElse: () => '');
+  if (firstNamed.isEmpty) {
+    return rows.length > 1 ? 'Untitled draft (${rows.length} items)' : 'Untitled draft';
+  }
+  return rows.length > 1
+      ? '$firstNamed + ${rows.length - 1} more'
+      : firstNamed;
 }

@@ -15,6 +15,7 @@ import 'add_groceries_dialog.dart';
 import 'reminders/reminder_controller.dart';
 import 'domain/inventory_query.dart';
 import 'domain/date_status.dart';
+import 'widgets/draft/saved_drafts_sheet.dart';
 import 'widgets/local_day_scope.dart';
 import 'widgets/recent_undo_sheet.dart';
 import 'widgets/toast/show_freshkeep_toast.dart';
@@ -37,7 +38,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   List<InventoryBatch> _batches = [];
   bool _loading = true;
   bool _failed = false;
-  bool _hasDraft = false;
+  int _draftCount = 0;
   final _search = TextEditingController();
   String _storage = 'all';
   String _category = 'all';
@@ -264,11 +265,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
     try {
       await widget.database.applyAutoLeftoverCategories();
       final batches = await widget.database.loadBatches();
-      final hasDraft = await widget.database.hasSavedGroceryDraft();
+      final draftCount = await widget.database.countSavedGroceryDrafts();
       if (mounted) {
         setState(() {
           _batches = batches;
-          _hasDraft = hasDraft;
+          _draftCount = draftCount;
         });
       }
     } catch (_) {
@@ -278,19 +279,51 @@ class _InventoryScreenState extends State<InventoryScreen> {
     }
   }
 
+  Future<void> _openDrafts() async {
+    final choice = await showSavedDraftsSheet(
+      context,
+      database: widget.database,
+    );
+    if (!mounted) return;
+    if (choice == null) {
+      final count = await widget.database.countSavedGroceryDrafts();
+      if (mounted) setState(() => _draftCount = count);
+      return;
+    }
+    await _launchAddGroceries(
+      initialDraftId: choice.resumeDraftId,
+      promptForExistingDrafts: false,
+    );
+  }
+
   Future<void> _add() async {
+    if (_draftCount > 0) {
+      await _openDrafts();
+      return;
+    }
+    await _launchAddGroceries(promptForExistingDrafts: false);
+  }
+
+  Future<void> _launchAddGroceries({
+    int? initialDraftId,
+    bool promptForExistingDrafts = false,
+  }) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         fullscreenDialog: true,
-        builder: (_) => AddGroceriesScreen(database: widget.database),
+        builder: (_) => AddGroceriesScreen(
+          database: widget.database,
+          initialDraftId: initialDraftId,
+          promptForExistingDrafts: promptForExistingDrafts,
+        ),
       ),
     );
     if (!mounted) return;
     if (saved == true) {
       await _load();
     } else {
-      final hasDraft = await widget.database.hasSavedGroceryDraft();
-      if (mounted) setState(() => _hasDraft = hasDraft);
+      final count = await widget.database.countSavedGroceryDrafts();
+      if (mounted) setState(() => _draftCount = count);
     }
   }
 
@@ -510,7 +543,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading || _failed ? null : _add,
         icon: const Icon(Icons.add),
-        label: Text(_hasDraft ? 'Add groceries (Draft)' : 'Add groceries'),
+        label: const Text('Add groceries'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -519,9 +552,24 @@ class _InventoryScreenState extends State<InventoryScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
             children: [
-              Text(
-                'My groceries',
-                style: Theme.of(context).textTheme.headlineSmall,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Text(
+                    'My groceries',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  if (_draftCount > 0)
+                    OutlinedButton.icon(
+                      key: const ValueKey('inventory-drafts-button'),
+                      onPressed: _loading ? null : _openDrafts,
+                      icon: const Icon(Icons.edit_note_outlined, size: 18),
+                      label: Text('Drafts ($_draftCount)'),
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(

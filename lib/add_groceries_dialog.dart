@@ -31,6 +31,8 @@ class AddGroceriesScreen extends StatefulWidget {
     this.pickPhoto = pickFoodPhoto,
     this.takePhoto = takeFoodPhoto,
     this.initialDrafts = const [],
+    this.initialDraftId,
+    this.promptForExistingDrafts = true,
     this.ocrService,
     this.pickScanImage,
   });
@@ -38,6 +40,8 @@ class AddGroceriesScreen extends StatefulWidget {
   final PickFoodPhoto pickPhoto;
   final PickFoodPhoto takePhoto;
   final List<OcrGroceryDraft> initialDrafts;
+  final int? initialDraftId;
+  final bool promptForExistingDrafts;
   final OcrService? ocrService;
   final PickScanImage? pickScanImage;
   @override
@@ -105,6 +109,8 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
   bool _dirtySinceDraftSave = false;
   bool _photosDirty = false;
   bool _promptingExit = false;
+  int? _activeDraftId;
+  String? _draftTitle;
   Timer? _autoSaveTimer;
   String? _error;
   bool _namesFailed = false;
@@ -113,9 +119,17 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.initialDrafts.isEmpty) {
+    _activeDraftId = widget.initialDraftId;
+    if (widget.initialDraftId != null) {
       _rows.add(_DraftRow());
-      WidgetsBinding.instance.addPostFrameCallback((_) => _checkSavedDraft());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _loadDraftById(widget.initialDraftId!),
+      );
+    } else if (widget.initialDrafts.isEmpty) {
+      _rows.add(_DraftRow());
+      if (widget.promptForExistingDrafts) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _checkSavedDraft());
+      }
     } else {
       _ocrDrafted = true;
       for (final draft in widget.initialDrafts) {
@@ -156,11 +170,66 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
   }
 
   SavedGroceryDraft _buildSavedDraft() => SavedGroceryDraft(
+    id: _activeDraftId,
+    title: _draftTitle,
     updatedAt: DateTime.now().toUtc(),
     rows: [for (final row in _rows) row.toSavedDraftRow()],
   );
 
   bool get _hasUnsavedContent => _buildSavedDraft().isMeaningful;
+
+  void _applySavedDraft(SavedGroceryDraft saved) {
+    setState(() {
+      _activeDraftId = saved.id;
+      _draftTitle = saved.title;
+      for (final old in _rows) {
+        _retired.add(old);
+      }
+      _rows.clear();
+      for (final item in saved.rows) {
+        final row = _DraftRow();
+        row.name.text = item.name;
+        row.quantity.text = item.quantityText;
+        row.unit = item.unit;
+        row.storage = item.storage;
+        row.categories = item.categories;
+        row.categoryManuallySet = item.categoryManuallySet;
+        row.date = item.printedDate == null
+            ? null
+            : DateTime.tryParse(item.printedDate!);
+        if (item.printedTime != null) {
+          final parts = item.printedTime!.split(':');
+          if (parts.length == 2) {
+            final h = int.tryParse(parts[0]);
+            final m = int.tryParse(parts[1]);
+            if (h != null && m != null) {
+              row.time = TimeOfDay(hour: h, minute: m);
+            }
+          }
+        }
+        row.photo = item.photo;
+        row.storageExpanded =
+            row.date != null ||
+            row.storage != 'Pantry' ||
+            row.categories.length > 1 ||
+            row.categories.first != FoodCategory.defaultCategory;
+        _rows.add(row);
+      }
+      _draftSavedBadge = true;
+      _dirtySinceDraftSave = false;
+      _photosDirty = false;
+    });
+  }
+
+  Future<void> _loadDraftById(int draftId) async {
+    try {
+      final saved = await widget.database.loadGroceryDraftById(draftId);
+      if (!mounted || saved == null) return;
+      _applySavedDraft(saved);
+    } catch (_) {
+      // Fall back to empty row if draft cannot be loaded.
+    }
+  }
 
   Future<void> _checkSavedDraft() async {
     try {
@@ -169,46 +238,10 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
       final resume = await showResumeDraftDialog(context, saved);
       if (!mounted) return;
       if (resume) {
-        setState(() {
-          for (final old in _rows) {
-            _retired.add(old);
-          }
-          _rows.clear();
-          for (final item in saved.rows) {
-            final row = _DraftRow();
-            row.name.text = item.name;
-            row.quantity.text = item.quantityText;
-            row.unit = item.unit;
-            row.storage = item.storage;
-            row.categories = item.categories;
-            row.categoryManuallySet = item.categoryManuallySet;
-            row.date = item.printedDate == null
-                ? null
-                : DateTime.tryParse(item.printedDate!);
-            if (item.printedTime != null) {
-              final parts = item.printedTime!.split(':');
-              if (parts.length == 2) {
-                final h = int.tryParse(parts[0]);
-                final m = int.tryParse(parts[1]);
-                if (h != null && m != null) {
-                  row.time = TimeOfDay(hour: h, minute: m);
-                }
-              }
-            }
-            row.photo = item.photo;
-            row.storageExpanded =
-                row.date != null ||
-                row.storage != 'Pantry' ||
-                row.categories.length > 1 ||
-                row.categories.first != FoodCategory.defaultCategory;
-            _rows.add(row);
-          }
-          _draftSavedBadge = true;
-          _dirtySinceDraftSave = false;
-          _photosDirty = false;
-        });
+        _applySavedDraft(saved);
       } else {
-        await widget.database.clearSavedGroceryDraft();
+        _activeDraftId = null;
+        _draftTitle = null;
       }
     } catch (_) {
       // Ignore draft load errors so manual entry remains available.
@@ -221,10 +254,11 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
     final draft = _buildSavedDraft();
     if (!draft.isMeaningful) return;
     try {
-      await widget.database.saveGroceryDraft(
+      final savedId = await widget.database.saveGroceryDraft(
         draft,
         savePhotos: _photosDirty || force,
       );
+      _activeDraftId = savedId;
       _dirtySinceDraftSave = false;
       _photosDirty = false;
       if (mounted) {
@@ -247,20 +281,28 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
   Future<void> _handleExitRequest() async {
     if (_saving || _promptingExit) return;
     if (!_hasUnsavedContent) {
-      await widget.database.clearSavedGroceryDraft();
+      if (_activeDraftId != null) {
+        await widget.database.deleteGroceryDraft(_activeDraftId!);
+      }
       if (mounted) Navigator.pop(context);
       return;
     }
     _promptingExit = true;
     try {
-      final action = await showDraftExitDialog(context);
+      final result = await showDraftExitDialog(
+        context,
+        initialTitle: _draftTitle,
+      );
       if (!mounted) return;
-      switch (action) {
+      switch (result.action) {
         case DraftExitAction.saveDraft:
+          _draftTitle = result.title;
           await _autoSaveDraftIfNeeded(force: true);
           if (mounted) Navigator.pop(context);
         case DraftExitAction.discard:
-          await widget.database.clearSavedGroceryDraft();
+          if (_activeDraftId != null) {
+            await widget.database.deleteGroceryDraft(_activeDraftId!);
+          }
           if (mounted) Navigator.pop(context);
         case DraftExitAction.keepEditing:
           break;
@@ -320,7 +362,9 @@ class _AddGroceriesScreenState extends State<AddGroceriesScreen>
     try {
       final drafts = _rows.map((row) => row.toBatch()).toList();
       await widget.database.addBatches(drafts);
-      await widget.database.clearSavedGroceryDraft();
+      if (_activeDraftId != null) {
+        await widget.database.deleteGroceryDraft(_activeDraftId!);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
