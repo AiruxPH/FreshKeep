@@ -74,6 +74,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'Unsaved food');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    expect(find.text('Save grocery draft?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
     expect(await database.loadBatches(), hasLength(1));
     expect(find.text('Unsaved food'), findsNothing);
   });

@@ -276,6 +276,7 @@ void main() {
       // Legacy v8 JSON without category fields defaults cleanly to 'Other'.
       final legacyMap = jsonDecode(rawJson) as Map<String, dynamic>;
       (legacyMap['batches'] as List).first.remove('category');
+      (legacyMap['batches'] as List).first.remove('categories');
       final legacyParsed = parseBackup(jsonEncode(legacyMap));
       expect(legacyParsed.batches.single.category, 'Other');
 
@@ -428,17 +429,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Storage & date'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Dairy & Eggs'));
+      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Beverages'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dairy & Eggs'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Beverages'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Beverages').last);
+      await tester.ensureVisible(
+        find.widgetWithText(FilterChip, 'Dairy & Eggs'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Dairy & Eggs'));
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          'Suggested category for "Butter" is Dairy & Eggs (currently Beverages).',
-        ),
+        find.text('Suggested for "Butter": Dairy & Eggs.'),
         findsOneWidget,
       );
       await tester.ensureVisible(find.text('Use Dairy & Eggs'));

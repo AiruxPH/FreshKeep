@@ -115,6 +115,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
       var scanPath = picked.filePath;
       String? tempCroppedPath;
       if (widget.enableManualCrop && activePhoto != null) {
+        if (mounted) setState(() => _busy = false);
         final croppedBytes = await Navigator.of(context).push<Uint8List>(
           MaterialPageRoute<Uint8List>(
             fullscreenDialog: true,
@@ -122,6 +123,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
           ),
         );
         if (!mounted) return;
+        setState(() => _busy = true);
         if (croppedBytes != null &&
             croppedBytes.isNotEmpty &&
             !identical(croppedBytes, activePhoto.bytes)) {

@@ -152,7 +152,12 @@ class _CropScanImageScreenState extends State<CropScanImageScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: Text(
+                'Preparing crop…',
+                style: TextStyle(color: Colors.white),
+              ),
+            )
           : _error != null || _decoded == null
           ? Center(
               child: Padding(
