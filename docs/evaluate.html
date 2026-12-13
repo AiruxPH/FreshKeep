@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreshKeep — Research Evaluation &amp; Survey</title>
+  <meta name="description"
+    content="Student research evaluation tasks and Google Form survey for FreshKeep.">
+  <meta name="theme-color" content="#226345" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1612" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="brand-group">
+          <img class="app-icon" src="icon.png" alt="FreshKeep app icon">
+          <div class="brand-text">
+            <div class="title-row">
+              <h1>FreshKeep Evaluation</h1>
+              <span class="badge badge-version">v1.1.0</span>
+            </div>
+            <p class="subtitle">
+              Quick 3–5 minute participant tasks &amp; research survey.
+            </p>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="nav-link-pill" href="index.html">← Official Site</a>
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" aria-pressed="false"
+            title="Switch light or dark theme">
+            <span class="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="eval-main">
+      <section class="eval-card">
+        <div class="card-head">
+          <div class="head-between">
+            <div>
+              <span class="step-tag">Part 1</span>
+              <h2>Quick Evaluation Tasks (3–5 minutes)</h2>
+            </div>
+            <button id="reset-tasks" class="text-btn" type="button">Reset</button>
+          </div>
+          <p class="card-lead">
+            Try these workflows in FreshKeep before submitting the survey. Checkboxes save locally in this browser.
+          </p>
+          <div class="task-progress-row">
+            <span id="task-progress" class="progress-line" aria-live="polite">0 of 6 tasks checked</span>
+          </div>
+          <div class="task-bar-track" aria-hidden="true">
+            <div id="task-progress-fill" class="task-bar-fill"></div>
+          </div>
+        </div>
+
+        <ul class="task-list">
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="0">
+              <span>
+                <span class="task-title">Add items, categories &amp; tooltips</span>
+                <span class="task-desc">Add a grocery item with unit (<code>pieces</code>, <code>g</code>, or
+                  <code>mL</code>), pick 1+ categories (e.g. <em>Leftover milk</em>), and tap <code>?</code> for
+                  category/storage tips.</span>
+              </span>
+            </label>
+          </li>
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="1">
+              <span>
+                <span class="task-title">Test drafts &amp; unknown dates</span>
+                <span class="task-desc">Start an entry, press Back to save a draft (or resume it from
+                  <strong>Drafts</strong>), and add a batch without a printed date.</span>
+              </span>
+            </label>
+          </li>
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="2">
+              <span>
+                <span class="task-title">Use, discard, undo &amp; correct stock</span>
+                <span class="task-desc">Try partial <strong>Use</strong> and <strong>Discard</strong> (with quick chips
+                  like <em>Moldy</em>), test <strong>Undo</strong>, and try <strong>Correct stock</strong>.</span>
+              </span>
+            </label>
+          </li>
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="3">
+              <span>
+                <span class="task-title">Search, filter, Dashboard &amp; Waste log</span>
+                <span class="task-desc">Search by name or category, expand <strong>Filters and sort</strong>, then
+                  review <strong>Dashboard</strong> and <strong>Waste</strong>.</span>
+              </span>
+            </label>
+          </li>
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="4">
+              <span>
+                <span class="task-title">Explore Guidance, Reminders, Backup &amp; OCR</span>
+                <span class="task-desc">Open <strong>More</strong> to check <strong>Storage guidance</strong>,
+                  <strong>Reminders</strong>, <strong>Backup &amp; restore</strong>, and <strong>Label scanner</strong>
+                  (with manual crop).</span>
+              </span>
+            </label>
+          </li>
+          <li class="task-item">
+            <label>
+              <input type="checkbox" class="task-box" data-task-id="5">
+              <span>
+                <span class="task-title">Verify offline persistence</span>
+                <span class="task-desc">Turn off internet or close FreshKeep completely, reopen it, and confirm saved
+                  batches and history remain intact.</span>
+              </span>
+            </label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="eval-card survey-card">
+        <div class="card-head">
+          <span class="step-tag">Part 2</span>
+          <h2>Complete the Evaluation Survey</h2>
+          <p class="card-lead">
+            Once you finish testing the tasks above, submit your evaluation using the Google Form below (or the printed
+            survey sheet if provided in person).
+          </p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary"
+            href="https://docs.google.com/forms/d/e/1FAIpQLSeqazJZfaJS-eTChevbZuaS1k_T2pdtu_-zVA3gwY_LlOVrpw/viewform?usp=header"
+            target="_blank" rel="noopener noreferrer">
+            Open Google Form Survey
+          </a>
+          <a class="btn btn-secondary" href="index.html">
+            Back to Downloads
+          </a>
+        </div>
+        <div class="callout">
+          <strong>Documentation photo (optional &amp; with consent):</strong> For academic documentation, the researcher
+          may ask to take a photo during your test session (or ask you to submit a screenshot/photo). Photos are
+          strictly voluntary and will only be taken and used with your explicit consent.
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      FreshKeep Research Project · College of Computer Studies, Misamis University ·
+      <a href="index.html">Official Site</a> ·
+      <a href="https://github.com/AiruxPH/FreshKeep" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </div>
+</body>
+
+</html>

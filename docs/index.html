@@ -4,15 +4,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FreshKeep — Android APK &amp; Web App</title>
+  <title>FreshKeep — Offline Household Food Inventory &amp; Waste Tracker</title>
   <meta name="description"
-    content="Download FreshKeep for Android or open the web app on iPhone and desktop browsers for student research evaluation.">
+    content="Track groceries, expiry dates, and kitchen waste 100% offline. Available as an Android APK and an installable Web App with zero accounts or cloud tracking.">
+  <link rel="canonical" href="https://airuxph.github.io/FreshKeep/">
+  <meta name="theme-color" content="#226345" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1612" media="(prefers-color-scheme: dark)">
+
+  <!-- Open Graph & Social Share -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FreshKeep — Offline Food Inventory &amp; Waste Tracker">
+  <meta property="og:description"
+    content="Organize pantry, fridge, and freezer batches, get timely expiry reminders, and track kitchen waste — 100% offline on Android and Web.">
+  <meta property="og:url" content="https://airuxph.github.io/FreshKeep/">
+  <meta property="og:image" content="https://airuxph.github.io/FreshKeep/icon.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FreshKeep — Offline Food Inventory &amp; Waste Tracker">
+  <meta name="twitter:description"
+    content="Organize pantry, fridge, and freezer batches, get timely expiry reminders, and track kitchen waste — 100% offline.">
+  <meta name="twitter:image" content="https://airuxph.github.io/FreshKeep/icon.png">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "FreshKeep",
+    "operatingSystem": "Android, Web",
+    "applicationCategory": "LifestyleApplication",
+    "softwareVersion": "1.1.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "Offline-first household grocery inventory, expiry reminder, and waste-tracking application.",
+    "url": "https://airuxph.github.io/FreshKeep/",
+    "downloadUrl": "https://github.com/AiruxPH/FreshKeep/releases/download/v1.1.0/app-arm64-v8a-release.apk"
+  }
+  </script>
+
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 
 <body>
+  <!-- 1-Second Branded Opening Intro -->
+  <div id="intro-splash" class="intro-splash" aria-hidden="true">
+    <div class="intro-splash-inner">
+      <img class="intro-logo" src="icon.png" alt="">
+      <div class="intro-title">FreshKeep</div>
+      <div class="intro-tagline">Track groceries &amp; cut waste — offline</div>
+    </div>
+  </div>
+
   <div class="page-shell">
     <header class="hero">
       <div class="hero-top">
@@ -24,40 +70,45 @@
               <span class="badge badge-version">v1.1.0</span>
             </div>
             <p class="subtitle">
-              Offline food inventory &amp; waste tracker for student evaluation.
+              Track groceries, expiry dates &amp; kitchen waste — 100% offline.
             </p>
           </div>
         </div>
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" aria-pressed="false"
-          title="Switch light or dark theme">
-          <span class="theme-icon" aria-hidden="true">🌙</span>
-        </button>
+        <div class="hero-actions">
+          <a class="nav-link-pill" href="evaluate.html" title="Open student research evaluation tasks &amp; survey">
+            Evaluation
+          </a>
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" aria-pressed="false"
+            title="Switch light or dark theme">
+            <span class="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
       </div>
       <div class="badges" aria-label="App highlights">
-        <span class="badge">Android APK (34.3 MB)</span>
-        <span class="badge">iPhone / Browser Web App</span>
-        <span class="badge">100% Local Storage</span>
+        <span class="badge">Android &amp; Web App</span>
+        <span class="badge">Zero Accounts</span>
+        <span class="badge">Local SQLite + JSON Backup</span>
       </div>
     </header>
 
-    <nav class="stepper" aria-label="Evaluation guide steps">
-      <div class="step-pills" role="tablist" aria-label="Guide sections">
+    <nav class="stepper" aria-label="FreshKeep sections">
+      <div class="step-pills" role="tablist" aria-label="Official website sections">
         <button class="step-pill is-active" type="button" role="tab" aria-selected="true" aria-controls="step-1"
           data-step="0">
           <span class="pill-num">1</span>
-          <span>Get App</span>
+          <span>Features</span>
         </button>
         <button class="step-pill" type="button" role="tab" aria-selected="false" aria-controls="step-2" data-step="1">
           <span class="pill-num">2</span>
-          <span>Install</span>
+          <span>Download</span>
         </button>
         <button class="step-pill" type="button" role="tab" aria-selected="false" aria-controls="step-3" data-step="2">
           <span class="pill-num">3</span>
-          <span>Tasks</span>
+          <span>Setup</span>
         </button>
         <button class="step-pill" type="button" role="tab" aria-selected="false" aria-controls="step-4" data-step="3">
           <span class="pill-num">4</span>
-          <span>Survey</span>
+          <span>FAQ &amp; Trust</span>
         </button>
       </div>
       <div class="step-progress-track" aria-hidden="true">
@@ -67,210 +118,301 @@
 
     <main class="deck-viewport">
       <div id="card-deck" class="card-deck" aria-live="polite">
-        <!-- Card 1: Get App -->
+        <!-- Card 1: Overview & Interactive Preview -->
         <section id="step-1" class="deck-card download-card" role="tabpanel" aria-labelledby="heading-step-1"
           data-step="0">
           <div class="card-scroll">
-          <div class="card-head">
-            <span class="step-tag">Step 1 of 4</span>
-            <h2 id="heading-step-1">Get FreshKeep</h2>
-            <p class="card-lead">Pick your device below. No account, login, or cloud sync required.</p>
-          </div>
+            <div class="card-head">
+              <span class="step-tag">Overview</span>
+              <h2 id="heading-step-1">Your kitchen, organized privately</h2>
+              <p class="card-lead">
+                Separate batches, honest date labels, waste analytics, and on-device OCR — all saved locally on your
+                device.
+              </p>
+            </div>
 
-          <div class="segment-tabs" role="tablist" aria-label="Platform selector">
-            <button id="tab-android" class="segment-btn is-active" type="button" role="tab" aria-selected="true"
-              aria-controls="panel-android" data-platform="android">
-              Android APK
-            </button>
-            <button id="tab-web" class="segment-btn" type="button" role="tab" aria-selected="false"
-              aria-controls="panel-web" data-platform="web">
-              iPhone / Web App
-            </button>
-          </div>
+            <!-- Interactive Mini Phone Preview -->
+            <div class="mini-phone" aria-label="Interactive app preview">
+              <div class="mini-phone-top">
+                <span class="mini-brand">FreshKeep</span>
+                <div class="preview-pills" role="tablist" aria-label="App screen previews">
+                  <button class="preview-pill is-active" type="button" role="tab" aria-selected="true"
+                    data-preview="inventory">Inventory</button>
+                  <button class="preview-pill" type="button" role="tab" aria-selected="false"
+                    data-preview="drafts">Drafts</button>
+                  <button class="preview-pill" type="button" role="tab" aria-selected="false"
+                    data-preview="dashboard">Dashboard</button>
+                  <button class="preview-pill" type="button" role="tab" aria-selected="false"
+                    data-preview="ocr">OCR Crop</button>
+                </div>
+              </div>
 
-          <div id="panel-android" class="platform-panel" role="tabpanel" aria-labelledby="tab-android">
-            <div class="actions">
-              <a class="btn btn-primary"
-                href="https://github.com/AiruxPH/FreshKeep/releases/download/v1.1.0/app-arm64-v8a-release.apk"
-                rel="noopener">
-                Download FreshKeep APK (34.3 MB)
-              </a>
-              <a class="btn btn-secondary"
-                href="https://github.com/AiruxPH/FreshKeep/releases/download/v1.1.0/app-x86_64-release.apk"
-                rel="noopener">
-                Tablet / x86_64 APK (36.3 MB)
-              </a>
-              <a class="btn btn-secondary"
-                href="https://drive.google.com/file/d/15BPLmHVSTaHegW3ULRxQfhftmJ_O6i2R/view?usp=sharing"
-                target="_blank" rel="noopener noreferrer">
-                Backup Mirror (Google Drive)
-              </a>
-            </div>
-            <div class="callout">
-              <strong>Direct APK download:</strong> Starts immediately from GitHub Releases with no Google Drive scan
-              warning. If you use the Drive mirror instead, tap <strong>Download anyway</strong> if prompted.
-            </div>
-          </div>
+              <div class="preview-stage">
+                <div class="preview-screen" data-screen="inventory">
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-title">Leftover Milk</div>
+                      <div class="mock-meta">500 mL · Fridge · Dairy &amp; Eggs, Leftovers</div>
+                    </div>
+                    <span class="mock-chip chip-warn">Tomorrow</span>
+                  </div>
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-title">Skyflakes Crackers</div>
+                      <div class="mock-meta">10 pieces · Pantry · Grains &amp; Bakery</div>
+                    </div>
+                    <span class="mock-chip chip-ok">2 weeks left</span>
+                  </div>
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-title">Vitamin C</div>
+                      <div class="mock-meta">30 pieces · Pantry · Non-Food &amp; Household</div>
+                    </div>
+                    <span class="mock-chip chip-neutral">Date unknown</span>
+                  </div>
+                </div>
 
-          <div id="panel-web" class="platform-panel" role="tabpanel" aria-labelledby="tab-web" hidden>
-            <div class="actions">
-              <a class="btn btn-primary" href="https://freshkeep-app-94c9e.web.app" target="_blank"
-                rel="noopener noreferrer">
-                Open FreshKeep Web App
-              </a>
+                <div class="preview-screen" data-screen="drafts" hidden>
+                  <div class="mock-banner">
+                    Auto-saved locally every 10s — resume anytime or keep multiple drafts.
+                  </div>
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-title">Weekend Market</div>
+                      <div class="mock-meta">4 items · Saved just now</div>
+                    </div>
+                    <span class="mock-chip chip-ok">Resume</span>
+                  </div>
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-title">Bakery Run</div>
+                      <div class="mock-meta">2 items · Saved 1h ago</div>
+                    </div>
+                    <span class="mock-chip chip-ok">Resume</span>
+                  </div>
+                </div>
+
+                <div class="preview-screen" data-screen="dashboard" hidden>
+                  <div class="mock-stats">
+                    <div class="mock-stat">
+                      <strong>14</strong>
+                      <span>In stock</span>
+                    </div>
+                    <div class="mock-stat">
+                      <strong>3</strong>
+                      <span>Expiring soon</span>
+                    </div>
+                    <div class="mock-stat">
+                      <strong>88%</strong>
+                      <span>Used vs wasted</span>
+                    </div>
+                  </div>
+                  <div class="mock-banner">
+                    Top waste reasons: Moldy (2) · Past date (1) · Separate g, mL &amp; pieces totals.
+                  </div>
+                </div>
+
+                <div class="preview-screen" data-screen="ocr" hidden>
+                  <div class="mock-crop-box">
+                    <div class="mock-crop-frame">
+                      <span>BEST BEFORE 25 DEC 2026</span>
+                    </div>
+                  </div>
+                  <div class="mock-banner">
+                    Crop front name or back expiry stamp → review editable draft before saving.
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="callout">
-              <strong>iPhone Safari tip:</strong> Open in a normal (non-Private) Safari tab and tap <strong>Share → Add
-                to Home Screen</strong> so it launches full-screen and keeps saved groceries across restarts. Browser
-              builds show reminder previews only and run Label Scanner in Sample Mode.
+
+            <div class="feature-grid">
+              <div class="feature-item">
+                <strong>Multi-Category &amp; Tooltips</strong>
+                <span>Tag items across 10 curated categories (including Non-Food) with built-in guides.</span>
+              </div>
+              <div class="feature-item">
+                <strong>Crash-Safe Multi-Drafts</strong>
+                <span>Auto-saves grocery entries every 10s so you never lose a list.</span>
+              </div>
+              <div class="feature-item">
+                <strong>Immutable Stock Ledger</strong>
+                <span>Use, Discard with quick reasons (Moldy, Spoiled), Correct stock, or Undo.</span>
+              </div>
+              <div class="feature-item">
+                <strong>Truthful Expiry Alerts</strong>
+                <span>Custom lead windows (1–14 days), cited FoodKeeper guidance &amp; Android alerts.</span>
+              </div>
+              <div class="feature-item">
+                <strong>On-Device Label Crop OCR</strong>
+                <span>Crop packaging labels on-device with ML Kit; never guesses dates.</span>
+              </div>
+              <div class="feature-item">
+                <strong>Offline Backup &amp; Themes</strong>
+                <span>Export/import local JSON backups and customize Light/Dark Material 3 colors.</span>
+              </div>
             </div>
-          </div>
           </div>
         </section>
 
-        <!-- Card 2: How to Install -->
+        <!-- Card 2: Get FreshKeep (Download & Release Notes) -->
         <section id="step-2" class="deck-card" role="tabpanel" aria-labelledby="heading-step-2" data-step="1">
           <div class="card-scroll">
-          <div class="card-head">
-            <span class="step-tag">Step 2 of 4</span>
-            <h2 id="heading-step-2">How to Install on Android</h2>
-            <p class="card-lead">Using iPhone or a desktop browser? You can swipe straight to Step 3.</p>
-          </div>
-          <ol class="steps">
-            <li>Download <code>app-arm64-v8a-release.apk</code> (34.3 MB) in Step 1 (or the <code>x86_64</code> build
-              for Intel/x86 tablets).</li>
-            <li>Open your notification shade or <strong>Files / Downloads</strong> app and tap the downloaded
-              <code>.apk</code> file.</li>
-            <li>If Android prompts about unknown apps, tap <strong>Settings</strong>, enable <strong>Allow from this
-                source</strong> for your browser or Files app, and go back.</li>
-            <li>Tap <strong>Install</strong>, open <strong>FreshKeep</strong>, and allow notifications if you want to
-              test expiry reminders.</li>
-          </ol>
+            <div class="card-head">
+              <span class="step-tag">Download</span>
+              <h2 id="heading-step-2">Get FreshKeep</h2>
+              <p class="card-lead">Free, open-source, and completely offline. Choose your platform below.</p>
+            </div>
+
+            <div class="segment-tabs" role="tablist" aria-label="Platform selector">
+              <button id="tab-android" class="segment-btn is-active" type="button" role="tab" aria-selected="true"
+                aria-controls="panel-android" data-platform="android">
+                Android APK
+              </button>
+              <button id="tab-web" class="segment-btn" type="button" role="tab" aria-selected="false"
+                aria-controls="panel-web" data-platform="web">
+                iPhone / Web App
+              </button>
+            </div>
+
+            <div id="panel-android" class="platform-panel" role="tabpanel" aria-labelledby="tab-android">
+              <div class="actions">
+                <a class="btn btn-primary"
+                  href="https://github.com/AiruxPH/FreshKeep/releases/download/v1.1.0/app-arm64-v8a-release.apk"
+                  rel="noopener">
+                  Download FreshKeep APK (34.3 MB)
+                </a>
+                <a class="btn btn-secondary"
+                  href="https://github.com/AiruxPH/FreshKeep/releases/download/v1.1.0/app-x86_64-release.apk"
+                  rel="noopener">
+                  Tablet / x86_64 APK (36.3 MB)
+                </a>
+                <a class="btn btn-secondary"
+                  href="https://drive.google.com/file/d/15BPLmHVSTaHegW3ULRxQfhftmJ_O6i2R/view?usp=sharing"
+                  target="_blank" rel="noopener noreferrer">
+                  Backup Mirror (Google Drive)
+                </a>
+              </div>
+              <div class="callout">
+                <strong>Direct APK download:</strong> Starts immediately from GitHub Releases with no Google Drive scan
+                warning. Requires Android 7.0+ (API 24+).
+              </div>
+            </div>
+
+            <div id="panel-web" class="platform-panel" role="tabpanel" aria-labelledby="tab-web" hidden>
+              <div class="actions">
+                <a class="btn btn-primary" href="https://freshkeep-app-94c9e.web.app" target="_blank"
+                  rel="noopener noreferrer">
+                  Open FreshKeep Web App
+                </a>
+              </div>
+              <div class="callout">
+                <strong>iPhone Safari tip:</strong> Open in a normal (non-Private) Safari tab and tap <strong>Share →
+                  Add to Home Screen</strong> so it launches full-screen and retains saved data. Web builds show
+                reminder previews only and run Label Scanner in Sample Mode.
+              </div>
+            </div>
+
+            <details class="release-details">
+              <summary>What’s New in v1.1.0+ &amp; Release Notes</summary>
+              <ul>
+                <li>Multi-category tagging, Non-Food &amp; Household context awareness, and category/storage tooltips.</li>
+                <li>Crash-safe multi-drafts with 10s auto-save and 1–2 day auto-tagging for aging perishables.</li>
+                <li>Interactive OCR manual image cropping, dot-matrix date typo repair, and custom Material 3 themes.</li>
+              </ul>
+              <a class="inline-link" href="https://github.com/AiruxPH/FreshKeep/releases" target="_blank"
+                rel="noopener noreferrer">View all releases on GitHub →</a>
+            </details>
           </div>
         </section>
 
-        <!-- Card 3: Quick Evaluation Tasks -->
+        <!-- Card 3: Install & Quick Start -->
         <section id="step-3" class="deck-card" role="tabpanel" aria-labelledby="heading-step-3" data-step="2">
           <div class="card-scroll">
-          <div class="card-head">
-            <div class="head-between">
-              <div>
-                <span class="step-tag">Step 3 of 4</span>
-                <h2 id="heading-step-3">Quick Evaluation Tasks</h2>
-              </div>
-              <button id="reset-tasks" class="text-btn" type="button">Reset</button>
+            <div class="card-head">
+              <span class="step-tag">Setup</span>
+              <h2 id="heading-step-3">Install &amp; Quick Start</h2>
+              <p class="card-lead">Up and running in under a minute. Web users can jump straight to Quick Start.</p>
             </div>
-            <p class="card-lead">Try these 3–5 minute workflows before answering the survey. Checks stay saved locally.
-            </p>
-            <div class="task-progress-row">
-              <span id="task-progress" class="progress-line" aria-live="polite">0 of 6 tasks checked</span>
-            </div>
-            <div class="task-bar-track" aria-hidden="true">
-              <div id="task-progress-fill" class="task-bar-fill"></div>
-            </div>
-          </div>
 
-          <ul class="task-list">
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="0">
-                <span>
-                  <span class="task-title">Add items, categories &amp; tooltips</span>
-                  <span class="task-desc">Add a grocery item with unit (<code>pieces</code>, <code>g</code>, or
-                    <code>mL</code>), pick 1+ categories (e.g. <em>Leftover milk</em>), and tap <code>?</code> for
-                    category/storage tips.</span>
-                </span>
-              </label>
-            </li>
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="1">
-                <span>
-                  <span class="task-title">Test drafts &amp; unknown dates</span>
-                  <span class="task-desc">Start an entry, press Back to save a draft (or resume it from
-                    <strong>Drafts</strong>), and add a batch without a printed date.</span>
-                </span>
-              </label>
-            </li>
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="2">
-                <span>
-                  <span class="task-title">Use, discard, undo &amp; correct stock</span>
-                  <span class="task-desc">Try partial <strong>Use</strong> and <strong>Discard</strong> (with quick
-                    chips like <em>Moldy</em>), test <strong>Undo</strong>, and try <strong>Correct stock</strong>.</span>
-                </span>
-              </label>
-            </li>
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="3">
-                <span>
-                  <span class="task-title">Search, filter, Dashboard &amp; Waste log</span>
-                  <span class="task-desc">Search by name or category, expand <strong>Filters and sort</strong>, then
-                    review <strong>Dashboard</strong> and <strong>Waste</strong>.</span>
-                </span>
-              </label>
-            </li>
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="4">
-                <span>
-                  <span class="task-title">Explore Guidance, Reminders, Backup &amp; OCR</span>
-                  <span class="task-desc">Open <strong>More</strong> to check <strong>Storage guidance</strong>,
-                    <strong>Reminders</strong>, <strong>Backup &amp; restore</strong>, and <strong>Label
-                      scanner</strong> (with manual crop).</span>
-                </span>
-              </label>
-            </li>
-            <li class="task-item">
-              <label>
-                <input type="checkbox" class="task-box" data-task-id="5">
-                <span>
-                  <span class="task-title">Verify offline persistence</span>
-                  <span class="task-desc">Turn off internet or close FreshKeep completely, reopen it, and confirm saved
-                    batches and history remain intact.</span>
-                </span>
-              </label>
-            </li>
-          </ul>
+            <h3 class="subhead">Android APK Installation</h3>
+            <ol class="steps">
+              <li>Download <code>app-arm64-v8a-release.apk</code> (34.3 MB) in Step 2 (or <code>x86_64</code> for
+                Intel/x86 tablets).</li>
+              <li>Open your notification shade or <strong>Files / Downloads</strong> app and tap the <code>.apk</code>
+                file.</li>
+              <li>If prompted about unknown apps, tap <strong>Settings</strong>, enable <strong>Allow from this
+                  source</strong>, and go back.</li>
+              <li>Tap <strong>Install</strong>, open <strong>FreshKeep</strong>, and allow notifications for expiry
+                alerts.</li>
+            </ol>
+
+            <h3 class="subhead">First Minute in FreshKeep</h3>
+            <div class="quickstart-grid">
+              <div class="qs-step">
+                <span class="qs-num">1</span>
+                <span>Tap <strong>Add groceries</strong> (or scan a package label) to log a batch with storage &amp;
+                  date.</span>
+              </div>
+              <div class="qs-step">
+                <span class="qs-num">2</span>
+                <span>Tap <strong>Use</strong> or <strong>Discard</strong> on any card to update stock — mistakes can be
+                  <strong>Undone</strong>.</span>
+              </div>
+              <div class="qs-step">
+                <span class="qs-num">3</span>
+                <span>Open <strong>More → Backup &amp; restore</strong> anytime to export a portable JSON
+                  backup.</span>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- Card 4: Survey & Privacy -->
+        <!-- Card 4: FAQ, Privacy & Support -->
         <section id="step-4" class="deck-card survey-card" role="tabpanel" aria-labelledby="heading-step-4"
           data-step="3">
           <div class="card-scroll">
-          <div class="card-head">
-            <span class="step-tag">Step 4 of 4</span>
-            <h2 id="heading-step-4">Complete the Evaluation Survey</h2>
-            <p class="card-lead">Submit your feedback via the Google Form below (or the printed survey sheet if provided
-              in person).</p>
-          </div>
+            <div class="card-head">
+              <span class="step-tag">Trust &amp; Support</span>
+              <h2 id="heading-step-4">FAQ, Privacy &amp; Support</h2>
+              <p class="card-lead">Everything you need to know about privacy, backups, and getting help.</p>
+            </div>
 
-          <div class="actions">
-            <a class="btn btn-primary"
-              href="https://docs.google.com/forms/d/e/1FAIpQLSeqazJZfaJS-eTChevbZuaS1k_T2pdtu_-zVA3gwY_LlOVrpw/viewform?usp=header"
-              target="_blank" rel="noopener noreferrer">
-              Open Google Form Survey
-            </a>
-          </div>
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary>Does FreshKeep require an account or internet?</summary>
+                <p>No. FreshKeep works 100% offline with local SQLite storage. There are no accounts, ads, or cloud
+                  servers.</p>
+              </details>
+              <details class="faq-item">
+                <summary>How do I move my inventory to a new phone?</summary>
+                <p>Go to <strong>More → Backup &amp; restore</strong> to export a local JSON file (including photos and
+                  histories), then import it on your new device via <strong>Merge</strong> or <strong>Replace</strong>.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Does FreshKeep predict when food spoils?</summary>
+                <p>No. FreshKeep displays your printed expiry dates or user-confirmed FoodKeeper storage references
+                  honestly without claiming biological freshness.</p>
+              </details>
+            </div>
 
-          <div class="callout">
-            <strong>Documentation photo (optional &amp; with consent):</strong> For academic documentation, the
-            researcher may ask to take a photo during your test session (or ask you to submit a screenshot/photo).
-            Photos are strictly voluntary and used only with your explicit consent.
-          </div>
+            <div class="privacy-box">
+              <strong>Privacy Policy:</strong> Your groceries, photos, drafts, and waste logs never leave your device.
+              Zero telemetry or third-party tracking is collected by the app.
+            </div>
 
-          <details class="privacy-details">
-            <summary>Offline &amp; Privacy Notice</summary>
-            <p>
-              All food records, histories, drafts, and optional photos inside FreshKeep are stored strictly on your
-              device in local SQLite storage with zero cloud upload or tracking. Date labels and storage references
-              support meal planning only and do not guarantee biological freshness. Survey responses and any consented
-              documentation photos are used solely for academic evaluation.
-            </p>
-          </details>
+            <div class="actions support-actions">
+              <a class="btn btn-primary" href="https://github.com/AiruxPH/FreshKeep/issues" target="_blank"
+                rel="noopener noreferrer">
+                Report Bug / Support
+              </a>
+              <a class="btn btn-secondary" href="evaluate.html">
+                Research Evaluation
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/AiruxPH/FreshKeep" target="_blank"
+                rel="noopener noreferrer">
+                GitHub Source
+              </a>
+            </div>
           </div>
         </section>
       </div>
@@ -287,8 +429,9 @@
     </div>
 
     <footer class="footer">
-      FreshKeep Research Project · College of Computer Studies, Misamis University ·
-      <a href="https://github.com/AiruxPH/FreshKeep" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+      FreshKeep · Offline Food Inventory &amp; Waste Tracker ·
+      <a href="evaluate.html">Student Evaluation</a> ·
+      <a href="https://github.com/AiruxPH/FreshKeep" target="_blank" rel="noopener noreferrer">GitHub</a>
     </footer>
   </div>
 </body>

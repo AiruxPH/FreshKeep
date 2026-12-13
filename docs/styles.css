@@ -73,6 +73,62 @@ summary {
   outline-offset: 2px;
 }
 
+/* 1-Second Branded Opening Intro */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #226345;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.intro-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-splash-inner {
+  text-align: center;
+  animation: introPop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.intro-logo {
+  width: 82px;
+  height: 82px;
+  border-radius: 22px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  margin-bottom: 14px;
+}
+
+.intro-title {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.intro-tagline {
+  margin-top: 4px;
+  font-size: 0.96rem;
+  opacity: 0.9;
+}
+
+@keyframes introPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .page-shell {
   min-height: 100dvh;
   display: flex;
@@ -90,7 +146,7 @@ summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brand-group {
@@ -101,8 +157,8 @@ summary {
 }
 
 .app-icon {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
   flex-shrink: 0;
@@ -121,7 +177,7 @@ summary {
 
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -129,7 +185,34 @@ h1 {
 .subtitle {
   margin: 3px 0 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-link-pill {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.nav-link-pill:hover {
+  background: var(--green-tint);
 }
 
 .icon-btn {
@@ -178,7 +261,7 @@ h1 {
 /* Step Navigation Bar */
 .stepper {
   width: min(100% - 24px, var(--card-max));
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
 }
 
 .step-pills {
@@ -194,7 +277,7 @@ h1 {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -223,7 +306,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   flex-shrink: 0;
 }
 
@@ -247,7 +330,7 @@ h1 {
   transition: width 0.25s ease;
 }
 
-/* Horizontal Scroll-Snap Deck */
+/* Horizontal Scroll-Snap 3D Deck */
 .deck-viewport {
   flex: 1 1 auto;
   display: flex;
@@ -343,7 +426,7 @@ h1 {
 
 .step-tag {
   display: inline-block;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -351,15 +434,211 @@ h1 {
   margin-bottom: 4px;
 }
 
-.deck-card h2 {
+.deck-card h2,
+.eval-card h2 {
   margin: 0 0 6px;
-  font-size: 1.24rem;
+  font-size: 1.22rem;
 }
 
 .card-lead {
   margin: 0;
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
+}
+
+/* Interactive Mini Phone Preview */
+.mini-phone {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.mini-phone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mini-brand {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--green);
+}
+
+.preview-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preview-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-pill.is-active {
+  background: var(--green);
+  color: #ffffff;
+  border-color: var(--green);
+}
+
+.preview-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-screen[hidden] {
+  display: none;
+}
+
+.mock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.mock-row:last-child {
+  margin-bottom: 0;
+}
+
+.mock-title {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.mock-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mock-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chip-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+}
+
+.chip-ok {
+  background: var(--green-tint);
+  color: var(--green);
+}
+
+.chip-neutral {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.mock-banner {
+  background: var(--green-tint);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.mock-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.mock-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+}
+
+.mock-stat strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--green);
+}
+
+.mock-stat span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.mock-crop-box {
+  background: #141917;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.mock-crop-frame {
+  border: 2px dashed #ffffff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: #ffffff;
+  font-family: monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Feature Grid */
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.feature-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+}
+
+.feature-item strong {
+  display: block;
+  font-size: 0.86rem;
+  margin-bottom: 2px;
+}
+
+.feature-item span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 /* Segmented Platform Switcher */
@@ -411,9 +690,9 @@ h1 {
   align-items: center;
   justify-content: center;
   min-height: 46px;
-  padding: 10px 18px;
+  padding: 10px 16px;
   border-radius: 12px;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 600;
   text-decoration: none;
   border: 1px solid transparent;
@@ -471,7 +750,51 @@ h1 {
   color: var(--warn-text);
   border-radius: 12px;
   padding: 12px 14px;
+  font-size: 0.88rem;
+}
+
+/* Release Notes, Setup & Quick Start */
+.release-details,
+.faq-item {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+}
+
+.release-details summary,
+.faq-item summary {
+  font-weight: 600;
   font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.release-details ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.inline-link {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.inline-link:hover {
+  text-decoration: underline;
+}
+
+.subhead {
+  margin: 14px 0 8px;
+  font-size: 0.95rem;
+}
+
+.subhead:first-of-type {
+  margin-top: 0;
 }
 
 .steps {
@@ -479,10 +802,90 @@ h1 {
   padding-left: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  font-size: 0.9rem;
 }
 
-/* Task Progress & Checklist */
+.quickstart-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qs-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 0.86rem;
+}
+
+.qs-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* FAQ & Privacy */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.faq-item {
+  margin-top: 0;
+}
+
+.faq-item p {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.privacy-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.support-actions {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+/* Evaluation Page (evaluate.html) */
+.eval-main {
+  width: min(100% - 24px, var(--card-max));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.eval-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
 .task-progress-row {
   margin-top: 10px;
 }
@@ -558,27 +961,6 @@ h1 {
   opacity: 0.7;
 }
 
-/* Privacy Accordion inside Card 4 */
-.privacy-details {
-  margin-top: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 14px;
-  background: var(--surface);
-}
-
-.privacy-details summary {
-  font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-
-.privacy-details p {
-  margin: 8px 0 0;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
-
 /* Deck Controls */
 .deck-controls {
   width: min(100% - 24px, var(--card-max));
@@ -616,7 +998,7 @@ h1 {
 
 @media (max-width: 440px) {
   .step-pill {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     gap: 4px;
     padding: 6px 4px;
   }
@@ -624,7 +1006,7 @@ h1 {
   .pill-num {
     width: 18px;
     height: 18px;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
   }
 
   .deck-card {
@@ -640,6 +1022,12 @@ h1 {
   html,
   .card-deck {
     scroll-behavior: auto;
+  }
+
+  .intro-splash,
+  .intro-splash-inner {
+    animation: none;
+    transition: none;
   }
 
   .deck-card {

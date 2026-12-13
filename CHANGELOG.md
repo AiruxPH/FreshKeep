@@ -1,5 +1,18 @@
 # Offline change log
 
+## 2026-12-13 (20:15 +08:00)
+
+- **Reason for change:** User requested upgrading `docs/` into the official FreshKeep product website with a 1-second opening intro animation while keeping student research evaluation accessible.
+- **Official website & research evaluation split (`docs/index.html`, `docs/evaluate.html`, `docs/styles.css`, `docs/app.js`):**
+  - **1-second branded opening intro (`#intro-splash`):** Added a full-screen botanical green splash screen with the FreshKeep icon, title, and tagline that smoothly animates in and fades out after `1000 ms` (respecting `prefers-reduced-motion` and `sessionStorage` so returning from `evaluate.html` does not replay it).
+  - **Official homepage (`docs/index.html`):** Added SEO meta tags, Open Graph & Twitter Card metadata, `SoftwareApplication` JSON-LD schema, and reorganized the 4-step 3D Coverflow deck into:
+    1. **Features:** Interactive Mini Phone Preview (`Inventory`, `Drafts`, `Dashboard`, `OCR Crop`) + 6-feature highlight grid.
+    2. **Download:** Segmented `Android APK` / `iPhone / Web App` switcher (`v1.1.0` direct APKs, Google Drive backup mirror, Firebase Web App) + collapsible release notes.
+    3. **Setup:** 4-step Android install guide + 3-step Quick Start.
+    4. **FAQ & Trust:** Interactive FAQ accordion, Privacy Policy summary, GitHub Issues support link, and Research Evaluation link.
+  - **Dedicated evaluation page (`docs/evaluate.html`):** Separated the 6-item `localStorage`-backed evaluation checklist, Google Form survey CTA, and voluntary consented photo notice into `docs/evaluate.html`, linked cleanly from the header and footer.
+- **Verification:** `node --check docs/app.js` exited with code `0`.
+
 ## 2026-12-13 (20:05 +08:00)
 
 - **Reason for change:** User reported that the vertical scrollbar overlapped card edges/content on desktop and mobile, and requested a 3D Coverflow effect on the horizontal carousel.

@@ -1,7 +1,32 @@
 (function () {
   var THEME_KEY = 'freshkeep_docs_theme';
   var TASKS_KEY = 'freshkeep_docs_tasks';
+  var INTRO_SEEN_KEY = 'freshkeep_intro_seen';
 
+  var reducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // 1-second branded opening intro on index.html
+  var introSplash = document.getElementById('intro-splash');
+  if (introSplash) {
+    var alreadySeen = false;
+    try {
+      alreadySeen = sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+    } catch (_) {}
+
+    if (alreadySeen || (reducedMotion && reducedMotion.matches)) {
+      introSplash.classList.add('is-hidden');
+    } else {
+      window.setTimeout(function () {
+        introSplash.classList.add('is-hidden');
+        try {
+          sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+        } catch (_) {}
+      }, 1000);
+    }
+  }
+
+  // Light / Dark theme controller
   var root = document.documentElement;
   var themeBtn = document.getElementById('theme-toggle');
   var themeIcon = themeBtn ? themeBtn.querySelector('.theme-icon') : null;
@@ -39,7 +64,25 @@
     });
   }
 
-  // Platform switcher on Card 1
+  // Interactive Mini Phone Preview switcher on Card 1
+  var previewPills = document.querySelectorAll('.preview-pill');
+  var previewScreens = document.querySelectorAll('.preview-screen');
+  for (var mp = 0; mp < previewPills.length; mp++) {
+    previewPills[mp].addEventListener('click', function () {
+      var target = this.getAttribute('data-preview');
+      for (var i = 0; i < previewPills.length; i++) {
+        var active = previewPills[i].getAttribute('data-preview') === target;
+        previewPills[i].classList.toggle('is-active', active);
+        previewPills[i].setAttribute('aria-selected', String(active));
+      }
+      for (var j = 0; j < previewScreens.length; j++) {
+        previewScreens[j].hidden =
+          previewScreens[j].getAttribute('data-screen') !== target;
+      }
+    });
+  }
+
+  // Platform switcher on Card 2
   var platformTabs = document.querySelectorAll('.segment-btn');
   var panelAndroid = document.getElementById('panel-android');
   var panelWeb = document.getElementById('panel-web');
@@ -56,17 +99,18 @@
     if (panelWeb) panelWeb.hidden = !isWeb;
   }
 
-  for (var p = 0; p < platformTabs.length; p++) {
-    platformTabs[p].addEventListener('click', function () {
-      selectPlatform(this.getAttribute('data-platform'));
-    });
+  if (platformTabs.length > 0) {
+    for (var p = 0; p < platformTabs.length; p++) {
+      platformTabs[p].addEventListener('click', function () {
+        selectPlatform(this.getAttribute('data-platform'));
+      });
+    }
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+      selectPlatform('web');
+    }
   }
 
-  if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
-    selectPlatform('web');
-  }
-
-  // Horizontal scroll-snap card deck controller
+  // Horizontal scroll-snap 3D Coverflow card deck controller (index.html)
   var deck = document.getElementById('card-deck');
   var cards = deck ? deck.querySelectorAll('.deck-card') : [];
   var pills = document.querySelectorAll('.step-pill');
@@ -77,7 +121,7 @@
   var activeStep = 0;
 
   function setStepUI(index) {
-    if (index < 0 || index >= cards.length) return;
+    if (cards.length === 0 || index < 0 || index >= cards.length) return;
     activeStep = index;
     for (var i = 0; i < pills.length; i++) {
       var isCurrent = i === index;
@@ -99,115 +143,109 @@
     cards[index].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
 
-  for (var s = 0; s < pills.length; s++) {
-    pills[s].addEventListener('click', function () {
-      var idx = Number(this.getAttribute('data-step'));
-      goToStep(idx);
-    });
-  }
-
-  if (prevBtn) {
-    prevBtn.addEventListener('click', function () {
-      goToStep(activeStep - 1);
-    });
-  }
-  if (nextBtn) {
-    nextBtn.addEventListener('click', function () {
-      goToStep(activeStep + 1);
-    });
-  }
-
-  document.addEventListener('keydown', function (event) {
-    var tag = (event.target && event.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (event.key === 'ArrowRight') {
-      goToStep(activeStep + 1);
-    } else if (event.key === 'ArrowLeft') {
-      goToStep(activeStep - 1);
+  if (deck && cards.length > 0) {
+    for (var s = 0; s < pills.length; s++) {
+      pills[s].addEventListener('click', function () {
+        goToStep(Number(this.getAttribute('data-step')));
+      });
     }
-  });
-
-  if (deck && 'IntersectionObserver' in window) {
-    var observer = new IntersectionObserver(
-      function (entries) {
-        for (var i = 0; i < entries.length; i++) {
-          if (entries[i].isIntersecting && entries[i].intersectionRatio >= 0.6) {
-            var idx = Number(entries[i].target.getAttribute('data-step'));
-            if (!isNaN(idx)) setStepUI(idx);
-          }
-        }
-      },
-      { root: deck, threshold: 0.6 }
-    );
-    for (var c = 0; c < cards.length; c++) {
-      observer.observe(cards[c]);
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        goToStep(activeStep - 1);
+      });
     }
-  }
-
-  // Subtle 3D Coverflow / Depth Carousel transforms on both mobile & desktop
-  var reducedMotion =
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-  var rafId = 0;
-
-  function update3DCarousel() {
-    rafId = 0;
-    if (!deck || cards.length === 0) return;
-    if (reducedMotion && reducedMotion.matches) {
-      for (var r = 0; r < cards.length; r++) {
-        cards[r].style.transform = '';
-        cards[r].style.opacity = '';
-        cards[r].classList.toggle('is-center', r === activeStep);
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        goToStep(activeStep + 1);
+      });
+    }
+    document.addEventListener('keydown', function (event) {
+      var tag = (event.target && event.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.key === 'ArrowRight') {
+        goToStep(activeStep + 1);
+      } else if (event.key === 'ArrowLeft') {
+        goToStep(activeStep - 1);
       }
-      return;
+    });
+
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(
+        function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting && entries[i].intersectionRatio >= 0.6) {
+              var idx = Number(entries[i].target.getAttribute('data-step'));
+              if (!isNaN(idx)) setStepUI(idx);
+            }
+          }
+        },
+        { root: deck, threshold: 0.6 }
+      );
+      for (var c = 0; c < cards.length; c++) {
+        observer.observe(cards[c]);
+      }
     }
 
-    var deckRect = deck.getBoundingClientRect();
-    var deckCenter = deckRect.left + deckRect.width / 2;
-    var stepSpan = cards[0].offsetWidth + 12;
+    var rafId = 0;
+    function update3DCarousel() {
+      rafId = 0;
+      if (reducedMotion && reducedMotion.matches) {
+        for (var r = 0; r < cards.length; r++) {
+          cards[r].style.transform = '';
+          cards[r].style.opacity = '';
+          cards[r].classList.toggle('is-center', r === activeStep);
+        }
+        return;
+      }
 
-    for (var i = 0; i < cards.length; i++) {
-      var rect = cards[i].getBoundingClientRect();
-      var cardCenter = rect.left + rect.width / 2;
-      var rawDelta = stepSpan > 0 ? (cardCenter - deckCenter) / stepSpan : 0;
-      var delta = Math.max(-1.25, Math.min(1.25, rawDelta));
-      var absDelta = Math.min(Math.abs(delta), 1);
+      var deckRect = deck.getBoundingClientRect();
+      var deckCenter = deckRect.left + deckRect.width / 2;
+      var stepSpan = cards[0].offsetWidth + 12;
 
-      var rotateY = -delta * 14;
-      var scale = 1 - absDelta * 0.1;
-      var translateZ = -absDelta * 40;
-      var opacity = 1 - absDelta * 0.28;
+      for (var i = 0; i < cards.length; i++) {
+        var rect = cards[i].getBoundingClientRect();
+        var cardCenter = rect.left + rect.width / 2;
+        var rawDelta = stepSpan > 0 ? (cardCenter - deckCenter) / stepSpan : 0;
+        var delta = Math.max(-1.25, Math.min(1.25, rawDelta));
+        var absDelta = Math.min(Math.abs(delta), 1);
 
-      cards[i].style.transform =
-        'perspective(1100px) translateZ(' +
-        translateZ.toFixed(1) +
-        'px) rotateY(' +
-        rotateY.toFixed(2) +
-        'deg) scale(' +
-        scale.toFixed(3) +
-        ')';
-      cards[i].style.opacity = opacity.toFixed(3);
-      cards[i].classList.toggle('is-center', Math.abs(rawDelta) < 0.35);
+        var rotateY = -delta * 14;
+        var scale = 1 - absDelta * 0.1;
+        var translateZ = -absDelta * 40;
+        var opacity = 1 - absDelta * 0.28;
+
+        cards[i].style.transform =
+          'perspective(1100px) translateZ(' +
+          translateZ.toFixed(1) +
+          'px) rotateY(' +
+          rotateY.toFixed(2) +
+          'deg) scale(' +
+          scale.toFixed(3) +
+          ')';
+        cards[i].style.opacity = opacity.toFixed(3);
+        cards[i].classList.toggle('is-center', Math.abs(rawDelta) < 0.35);
+      }
     }
-  }
 
-  function schedule3DUpdate() {
-    if (rafId) return;
-    rafId = window.requestAnimationFrame(update3DCarousel);
-  }
+    function schedule3DUpdate() {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(update3DCarousel);
+    }
 
-  if (deck) {
     deck.addEventListener('scroll', schedule3DUpdate, { passive: true });
     window.addEventListener('resize', schedule3DUpdate);
     update3DCarousel();
+    setStepUI(0);
   }
 
-  // Task checklist with localStorage persistence
+  // Task checklist with localStorage persistence (evaluate.html)
   var boxes = document.querySelectorAll('.task-box');
   var taskProgress = document.getElementById('task-progress');
   var taskFill = document.getElementById('task-progress-fill');
   var resetTasksBtn = document.getElementById('reset-tasks');
 
   function loadSavedTasks() {
+    if (boxes.length === 0) return;
     try {
       var raw = localStorage.getItem(TASKS_KEY);
       if (!raw) return;
@@ -221,6 +259,7 @@
   }
 
   function updateTasks() {
+    if (boxes.length === 0) return;
     var done = 0;
     var checkedIds = [];
     for (var i = 0; i < boxes.length; i++) {
@@ -232,7 +271,7 @@
     if (taskProgress) {
       taskProgress.textContent = done + ' of ' + boxes.length + ' tasks checked';
     }
-    if (taskFill && boxes.length > 0) {
+    if (taskFill) {
       taskFill.style.width = (done / boxes.length) * 100 + '%';
     }
     try {
@@ -240,20 +279,19 @@
     } catch (_) {}
   }
 
-  for (var b = 0; b < boxes.length; b++) {
-    boxes[b].addEventListener('change', updateTasks);
+  if (boxes.length > 0) {
+    for (var b = 0; b < boxes.length; b++) {
+      boxes[b].addEventListener('change', updateTasks);
+    }
+    if (resetTasksBtn) {
+      resetTasksBtn.addEventListener('click', function () {
+        for (var i = 0; i < boxes.length; i++) {
+          boxes[i].checked = false;
+        }
+        updateTasks();
+      });
+    }
+    loadSavedTasks();
+    updateTasks();
   }
-
-  if (resetTasksBtn) {
-    resetTasksBtn.addEventListener('click', function () {
-      for (var i = 0; i < boxes.length; i++) {
-        boxes[i].checked = false;
-      }
-      updateTasks();
-    });
-  }
-
-  loadSavedTasks();
-  updateTasks();
-  setStepUI(0);
 })();
