@@ -1,5 +1,14 @@
 # Offline change log
 
+## 2026-12-13 (19:28 +08:00)
+
+- **Reason for change:** User requested redesigning `docs/index.html` to eliminate long vertical scrolling by turning sections into a horizontal swipeable card deck that meets modern UI/UX standards.
+- **GitHub Pages horizontal card-deck redesign (`docs/index.html`, `docs/styles.css`, `docs/app.js`):**
+  - **4-step horizontal scroll-snap deck:** Organized the page into a compact above-the-fold hero, a 4-step pill navigation bar (`1. Get App`, `2. Install`, `3. Tasks`, `4. Survey`) with animated progress bar, a centered CSS `scroll-snap-type: x mandatory` card deck with subtle side-card peek, and `Previous` / `Next` + `ArrowLeft`/`ArrowRight` keyboard navigation.
+  - **Card 1 platform switcher:** Added an accessible segmented switcher (`Android APK` vs `iPhone / Web App`, auto-selecting `iPhone / Web App` on iOS user agents) keeping `v1.1.0` direct APK links, Google Drive backup mirror, and `https://freshkeep-app-94c9e.web.app` cleanly organized.
+  - **UI/UX & accessibility polish:** Added a Light/Dark theme toggle (`localStorage` + `prefers-color-scheme`), `localStorage`-backed evaluation task checklist with progress bar and `Reset` button (updated to reflect multi-categories, drafts, and OCR manual cropping), collapsible `Offline & Privacy Notice`, `>= 44px` tap targets, `:focus-visible` rings, and `prefers-reduced-motion` support.
+- **Verification:** `node --check docs/app.js` exited with code `0`.
+
 ## 2026-12-07 (20:58 +08:00)
 
 - **Reason for change:** User requested rebuilding Web & Android release APKs and redeploying Firebase Hosting after the OCR `RawImage` crop fix and multi-draft schema `v12` update.

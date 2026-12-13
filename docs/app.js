@@ -1,0 +1,202 @@
+(function () {
+  var THEME_KEY = 'freshkeep_docs_theme';
+  var TASKS_KEY = 'freshkeep_docs_tasks';
+
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('theme-toggle');
+  var themeIcon = themeBtn ? themeBtn.querySelector('.theme-icon') : null;
+
+  function prefersDark() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function applyTheme(mode) {
+    if (mode === 'dark' || mode === 'light') {
+      root.dataset.theme = mode;
+    } else {
+      delete root.dataset.theme;
+    }
+    var isDark = mode === 'dark' || (mode !== 'light' && prefersDark());
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(isDark));
+    if (themeIcon) themeIcon.textContent = isDark ? '☀️' : '🌙';
+  }
+
+  try {
+    applyTheme(localStorage.getItem(THEME_KEY));
+  } catch (_) {
+    applyTheme(null);
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var currentlyDark =
+        root.dataset.theme === 'dark' || (!root.dataset.theme && prefersDark());
+      var next = currentlyDark ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (_) {}
+    });
+  }
+
+  // Platform switcher on Card 1
+  var platformTabs = document.querySelectorAll('.segment-btn');
+  var panelAndroid = document.getElementById('panel-android');
+  var panelWeb = document.getElementById('panel-web');
+
+  function selectPlatform(platform) {
+    var isWeb = platform === 'web';
+    for (var i = 0; i < platformTabs.length; i++) {
+      var tab = platformTabs[i];
+      var active = tab.getAttribute('data-platform') === platform;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    }
+    if (panelAndroid) panelAndroid.hidden = isWeb;
+    if (panelWeb) panelWeb.hidden = !isWeb;
+  }
+
+  for (var p = 0; p < platformTabs.length; p++) {
+    platformTabs[p].addEventListener('click', function () {
+      selectPlatform(this.getAttribute('data-platform'));
+    });
+  }
+
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+    selectPlatform('web');
+  }
+
+  // Horizontal scroll-snap card deck controller
+  var deck = document.getElementById('card-deck');
+  var cards = deck ? deck.querySelectorAll('.deck-card') : [];
+  var pills = document.querySelectorAll('.step-pill');
+  var prevBtn = document.getElementById('prev-step');
+  var nextBtn = document.getElementById('next-step');
+  var deckStatus = document.getElementById('deck-status');
+  var stepFill = document.getElementById('step-progress-fill');
+  var activeStep = 0;
+
+  function setStepUI(index) {
+    if (index < 0 || index >= cards.length) return;
+    activeStep = index;
+    for (var i = 0; i < pills.length; i++) {
+      var isCurrent = i === index;
+      pills[i].classList.toggle('is-active', isCurrent);
+      pills[i].setAttribute('aria-selected', String(isCurrent));
+    }
+    if (prevBtn) prevBtn.disabled = index === 0;
+    if (nextBtn) {
+      nextBtn.disabled = index === cards.length - 1;
+      nextBtn.textContent = index === cards.length - 1 ? 'Done ✓' : 'Next →';
+    }
+    if (deckStatus) deckStatus.textContent = 'Step ' + (index + 1) + ' of ' + cards.length;
+    if (stepFill) stepFill.style.width = ((index + 1) / cards.length) * 100 + '%';
+  }
+
+  function goToStep(index) {
+    if (!deck || index < 0 || index >= cards.length) return;
+    setStepUI(index);
+    cards[index].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  for (var s = 0; s < pills.length; s++) {
+    pills[s].addEventListener('click', function () {
+      var idx = Number(this.getAttribute('data-step'));
+      goToStep(idx);
+    });
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function () {
+      goToStep(activeStep - 1);
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function () {
+      goToStep(activeStep + 1);
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    var tag = (event.target && event.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (event.key === 'ArrowRight') {
+      goToStep(activeStep + 1);
+    } else if (event.key === 'ArrowLeft') {
+      goToStep(activeStep - 1);
+    }
+  });
+
+  if (deck && 'IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting && entries[i].intersectionRatio >= 0.6) {
+            var idx = Number(entries[i].target.getAttribute('data-step'));
+            if (!isNaN(idx)) setStepUI(idx);
+          }
+        }
+      },
+      { root: deck, threshold: 0.6 }
+    );
+    for (var c = 0; c < cards.length; c++) {
+      observer.observe(cards[c]);
+    }
+  }
+
+  // Task checklist with localStorage persistence
+  var boxes = document.querySelectorAll('.task-box');
+  var taskProgress = document.getElementById('task-progress');
+  var taskFill = document.getElementById('task-progress-fill');
+  var resetTasksBtn = document.getElementById('reset-tasks');
+
+  function loadSavedTasks() {
+    try {
+      var raw = localStorage.getItem(TASKS_KEY);
+      if (!raw) return;
+      var checkedIds = JSON.parse(raw);
+      if (!Array.isArray(checkedIds)) return;
+      for (var i = 0; i < boxes.length; i++) {
+        var id = boxes[i].getAttribute('data-task-id');
+        boxes[i].checked = checkedIds.indexOf(id) !== -1;
+      }
+    } catch (_) {}
+  }
+
+  function updateTasks() {
+    var done = 0;
+    var checkedIds = [];
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].checked) {
+        done++;
+        checkedIds.push(boxes[i].getAttribute('data-task-id'));
+      }
+    }
+    if (taskProgress) {
+      taskProgress.textContent = done + ' of ' + boxes.length + ' tasks checked';
+    }
+    if (taskFill && boxes.length > 0) {
+      taskFill.style.width = (done / boxes.length) * 100 + '%';
+    }
+    try {
+      localStorage.setItem(TASKS_KEY, JSON.stringify(checkedIds));
+    } catch (_) {}
+  }
+
+  for (var b = 0; b < boxes.length; b++) {
+    boxes[b].addEventListener('change', updateTasks);
+  }
+
+  if (resetTasksBtn) {
+    resetTasksBtn.addEventListener('click', function () {
+      for (var i = 0; i < boxes.length; i++) {
+        boxes[i].checked = false;
+      }
+      updateTasks();
+    });
+  }
+
+  loadSavedTasks();
+  updateTasks();
+  setStepUI(0);
+})();
