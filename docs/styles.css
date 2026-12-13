@@ -130,10 +130,32 @@ summary {
 }
 
 .page-shell {
-  min-height: 100dvh;
+  min-height: var(--app-vh, 100dvh);
   display: flex;
   flex-direction: column;
-  padding: 14px 0 20px;
+  padding: calc(10px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));
+}
+
+.page-shell--locked {
+  height: var(--app-vh, 100dvh);
+  max-height: var(--app-vh, 100dvh);
+  overflow: hidden;
+}
+
+.page-shell--locked .hero {
+  margin-bottom: 8px;
+}
+
+.page-shell--locked .stepper {
+  margin-bottom: 6px;
+}
+
+.page-shell--locked .deck-controls {
+  margin-top: 8px;
+}
+
+.page-shell--locked .footer {
+  margin-top: 8px;
 }
 
 /* Compact Hero */
@@ -332,7 +354,8 @@ h1 {
 
 /* Horizontal Scroll-Snap 3D Deck */
 .deck-viewport {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -340,12 +363,14 @@ h1 {
 
 .card-deck {
   display: flex;
+  align-items: stretch;
+  height: 100%;
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  padding: 14px max(16px, calc((100vw - var(--card-max)) / 2)) 18px;
+  padding: 10px max(16px, calc((100vw - var(--card-max)) / 2)) 14px;
   scrollbar-width: none;
 }
 
@@ -365,8 +390,9 @@ h1 {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 280px);
-  min-height: 360px;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   transform-style: preserve-3d;
   will-change: transform, opacity;
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
@@ -1007,10 +1033,6 @@ h1 {
     width: 18px;
     height: 18px;
     font-size: 0.68rem;
-  }
-
-  .deck-card {
-    max-height: calc(100dvh - 260px);
   }
 
   .card-scroll {

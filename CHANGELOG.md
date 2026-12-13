@@ -1,5 +1,15 @@
 # Offline change log
 
+## 2026-12-13 (20:30 +08:00)
+
+- **Reason for change:** User reported from mobile testing that (1) mobile browser top/bottom bars clipped the bottom controls, (2) the top hero subtitle was redundant, (3) step pill #3 stayed highlighted when Card 4 was centered, and (4) the 1-second intro felt cut short when a desktop tab pre-opened in the background.
+- **Mobile viewport lock, header cleanup, step-sync & intro fix (`docs/index.html`, `docs/evaluate.html`, `docs/styles.css`, `docs/app.js`):**
+  - **Mobile bar & safe-area adaptation:** Added `viewport-fit=cover`, `env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`, `.page-shell--locked` (`height: var(--app-vh, 100dvh); overflow: hidden;`), and real-time `window.visualViewport.height` syncing in `docs/app.js` so the 3D card deck flex-fills the middle and `Previous`/`Next` controls stay visible above active mobile browser bars.
+  - **Cleaner header:** Removed the redundant top hero subtitle on `docs/index.html`.
+  - **Step-pill sync fix:** Replaced the `IntersectionObserver` threshold with exact center-distance detection inside `update3DCarousel()` so the active step pill always matches the centered card.
+  - **Visibility-aware versioned intro:** Used versioned `sessionStorage` (`freshkeep_intro_seen_v1.1.0-20261213`) and deferred the `1000 ms` timer until `document.visibilityState === 'visible'` so pre-opened background tabs still show the full 1-second opening animation on first view and reset on site updates or browser restart.
+- **Verification:** `node --check docs/app.js` exited with code `0`.
+
 ## 2026-12-13 (20:15 +08:00)
 
 - **Reason for change:** User requested upgrading `docs/` into the official FreshKeep product website with a 1-second opening intro animation while keeping student research evaluation accessible.
