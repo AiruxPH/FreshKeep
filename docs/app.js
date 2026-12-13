@@ -144,6 +144,63 @@
     }
   }
 
+  // Subtle 3D Coverflow / Depth Carousel transforms on both mobile & desktop
+  var reducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var rafId = 0;
+
+  function update3DCarousel() {
+    rafId = 0;
+    if (!deck || cards.length === 0) return;
+    if (reducedMotion && reducedMotion.matches) {
+      for (var r = 0; r < cards.length; r++) {
+        cards[r].style.transform = '';
+        cards[r].style.opacity = '';
+        cards[r].classList.toggle('is-center', r === activeStep);
+      }
+      return;
+    }
+
+    var deckRect = deck.getBoundingClientRect();
+    var deckCenter = deckRect.left + deckRect.width / 2;
+    var stepSpan = cards[0].offsetWidth + 12;
+
+    for (var i = 0; i < cards.length; i++) {
+      var rect = cards[i].getBoundingClientRect();
+      var cardCenter = rect.left + rect.width / 2;
+      var rawDelta = stepSpan > 0 ? (cardCenter - deckCenter) / stepSpan : 0;
+      var delta = Math.max(-1.25, Math.min(1.25, rawDelta));
+      var absDelta = Math.min(Math.abs(delta), 1);
+
+      var rotateY = -delta * 14;
+      var scale = 1 - absDelta * 0.1;
+      var translateZ = -absDelta * 40;
+      var opacity = 1 - absDelta * 0.28;
+
+      cards[i].style.transform =
+        'perspective(1100px) translateZ(' +
+        translateZ.toFixed(1) +
+        'px) rotateY(' +
+        rotateY.toFixed(2) +
+        'deg) scale(' +
+        scale.toFixed(3) +
+        ')';
+      cards[i].style.opacity = opacity.toFixed(3);
+      cards[i].classList.toggle('is-center', Math.abs(rawDelta) < 0.35);
+    }
+  }
+
+  function schedule3DUpdate() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(update3DCarousel);
+  }
+
+  if (deck) {
+    deck.addEventListener('scroll', schedule3DUpdate, { passive: true });
+    window.addEventListener('resize', schedule3DUpdate);
+    update3DCarousel();
+  }
+
   // Task checklist with localStorage persistence
   var boxes = document.querySelectorAll('.task-box');
   var taskProgress = document.getElementById('task-progress');

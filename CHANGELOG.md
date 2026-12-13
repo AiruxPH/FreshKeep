@@ -1,5 +1,14 @@
 # Offline change log
 
+## 2026-12-13 (20:05 +08:00)
+
+- **Reason for change:** User reported that the vertical scrollbar overlapped card edges/content on desktop and mobile, and requested a 3D Coverflow effect on the horizontal carousel.
+- **Inset scrollbar & 3D Coverflow carousel (`docs/index.html`, `docs/styles.css`, `docs/app.js`):**
+  - **Cause of scrollbar overlap:** `.deck-card` previously had `overflow-y: auto` directly on the rounded card container, placing the browser scrollbar over the curved border and padding.
+  - **Scrollbar fix:** Moved vertical scrolling into an inner `.card-scroll` container (`overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior-y: contain;`) inside an outer clipped `.deck-card` (`overflow: hidden; padding: 0;`), with a styled thin inset scrollbar (`6px` width, `margin-block: 10px`).
+  - **3D Coverflow effect:** Added `requestAnimationFrame`-driven `update3DCarousel()` in `docs/app.js` applying `perspective(1100px)`, `rotateY(±14deg)`, `scale(0.90–1.0)`, `translateZ(-40px–0px)`, and `.is-center` elevation shadow across both mobile and desktop (respecting `prefers-reduced-motion`).
+- **Verification:** `node --check docs/app.js` exited with code `0`.
+
 ## 2026-12-13 (19:28 +08:00)
 
 - **Reason for change:** User requested redesigning `docs/index.html` to eliminate long vertical scrolling by turning sections into a horizontal swipeable card deck that meets modern UI/UX standards.

@@ -257,12 +257,12 @@ h1 {
 
 .card-deck {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  padding: 4px max(16px, calc((100vw - var(--card-max)) / 2)) 8px;
+  padding: 14px max(16px, calc((100vw - var(--card-max)) / 2)) 18px;
   scrollbar-width: none;
 }
 
@@ -277,13 +277,48 @@ h1 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.05);
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 280px);
   min-height: 360px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.deck-card.is-center {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+}
+
+.card-scroll {
+  flex: 1 1 auto;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 20px 18px 20px 20px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.card-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.card-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 10px;
+}
+
+.card-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.card-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--green);
 }
 
 .download-card {
@@ -593,8 +628,11 @@ h1 {
   }
 
   .deck-card {
-    padding: 16px;
     max-height: calc(100dvh - 260px);
+  }
+
+  .card-scroll {
+    padding: 16px 14px 16px 16px;
   }
 }
 
@@ -602,6 +640,11 @@ h1 {
   html,
   .card-deck {
     scroll-behavior: auto;
+  }
+
+  .deck-card {
+    transform: none !important;
+    opacity: 1 !important;
   }
 
   .step-progress-fill,
